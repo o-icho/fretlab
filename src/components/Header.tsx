@@ -76,6 +76,13 @@ export function Header() {
             Articles
           </Link>
           <Link
+            href="/suggestions/"
+            aria-current={path === "/suggestions" ? "page" : undefined}
+            onClick={() => setOpen(false)}
+          >
+            Suggestions
+          </Link>
+          <Link
             href="/a-propos"
             aria-current={path === "/a-propos" ? "page" : undefined}
             onClick={() => setOpen(false)}

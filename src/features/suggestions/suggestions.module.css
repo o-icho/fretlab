@@ -1,0 +1,43 @@
+.page { max-width: 44rem; }
+.form {
+  margin-bottom: clamp(3rem, 8vw, 6rem);
+  padding: clamp(1.25rem, 4vw, 2rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.fields { display: grid; gap: 1.5rem; min-width: 0; }
+.fields legend, .field label { font-weight: 700; }
+.options { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.options label {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 44px;
+  padding: .55rem .85rem;
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  cursor: pointer;
+}
+.options label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.options input { accent-color: var(--accent); }
+.field { display: grid; gap: .45rem; }
+.field label span, .hint { color: var(--muted); font-weight: 400; }
+.hint { font-size: .84rem; }
+.field textarea, .field input {
+  width: 100%;
+  padding: .75rem;
+  background: var(--bg);
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.field textarea { resize: vertical; min-height: 6rem; }
+.fields > button { justify-self: start; cursor: pointer; font-size: .9rem; }
+.fields:disabled { opacity: .7; }
+.fields:disabled button { cursor: progress; }
+.status:not(:empty), .error { margin-top: 1rem; }
+.status { color: var(--text); }
+.error { color: #ffc1b3; }

@@ -1,6 +1,6 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { Resend } from "resend";
+import { sendMail } from "../server/mail.ts";
 import { createSubmissionHandler } from "../server/example-submission.ts";
 import { isFeatureEnabled } from "../src/config/features.ts";
 import { decodeContentTrack, TRACK_ID } from "../src/features/backing-tracks/content.ts";
@@ -22,10 +22,7 @@ const handler = createSubmissionHandler({
       return decodeContentTrack(raw, false);
     }));
   },
-  async send(apiKey, mail) {
-    const result = await new Resend(apiKey).emails.send(mail);
-    if (result.error || !result.data?.id) throw new Error("Email delivery failed");
-  },
+  send: sendMail,
 });
 const endpoint = { fetch: handler };
 export default endpoint;

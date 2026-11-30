@@ -33,10 +33,21 @@
 
 .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .filters input { width: 100%; min-height: 48px; padding: 10px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--control-border); border-radius: 8px; }
-.results { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.results li { padding: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.results { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.results > li { min-width: 0; padding: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 .results h2 { font-size: 20px; overflow-wrap: anywhere; }
 .results p { color: var(--muted); margin-block: 12px; }
+.cardActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cardActions .previewToggle { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 12px; background: transparent; font-size: .875rem; }
+.previewToggle[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+.chevron { width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.previewToggle[aria-expanded="true"] .chevron { transform: translateY(2px) rotate(225deg); }
+.previewPanel { margin-top: 12px; max-height: min(15rem, 50dvh); overflow: auto; padding: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
+.previewPanel p { margin: 0; }
+.previewChords { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 4rem), 1fr)); gap: 6px; list-style: none; padding: 0; margin: 0; }
+.previewChords li { display: grid; align-content: start; gap: 3px; padding: 6px 4px; border-radius: 5px; background: var(--surface); text-align: center; }
+.previewChords strong { color: var(--text); font-size: .95rem; overflow-wrap: anywhere; }
+.previewChords time { color: var(--muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .selection { margin-top: 28px; }
 .selection > button { margin-bottom: 12px; }
 .controls { align-items: center; flex-wrap: wrap; }

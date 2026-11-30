@@ -21,6 +21,7 @@ const routes = [
   "outils/backing-tracks",
   "backing-tracks",
   "articles",
+  "suggestions",
   "a-propos",
 ];
 const articles = (await readdir("content/articles"))

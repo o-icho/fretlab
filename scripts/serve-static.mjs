@@ -4,9 +4,12 @@ import { resolve, sep, extname } from "node:path";
 const root = resolve("out");
 const port = Number(process.env.PORT ?? 3000);
 const reportOnlyHeaders = {};
-// Optional local backend, identical handler to Vercel. Never sends unless its
-// server configuration is explicitly supplied (placeholder fails closed).
-const submission = process.argv.includes("--with-api") ? (await import("../api/submit-example.ts")).default : null;
+// Local API previews use the same handlers and mail configuration as Vercel.
+const apiRoutes = new Map();
+if (process.argv.includes("--with-api")) {
+  apiRoutes.set("/api/submit-example", (await import("../api/submit-example.ts")).default);
+  apiRoutes.set("/api/suggestions", (await import("../api/suggestions.ts")).default);
+}
 if (process.argv.includes("--csp")) {
   const config = JSON.parse(await readFile("vercel.json", "utf8"));
   const header = config.headers
@@ -33,12 +36,13 @@ const types = {
   ".m4a": "audio/mp4",
 };
 createServer(async (request, response) => {
-  if (submission && request.url?.split("?")[0] === "/api/submit-example") {
+  const endpoint = apiRoutes.get(request.url?.split("?")[0]);
+  if (endpoint) {
     try {
       const headers = new Headers();
       for (const [key, value] of Object.entries(request.headers)) if (value !== undefined) headers.set(key, Array.isArray(value) ? value.join(", ") : value);
       const method = request.method ?? "GET";
-      const result = await submission.fetch(new Request(`http://${request.headers.host}${request.url}`, {
+      const result = await endpoint.fetch(new Request(`http://${request.headers.host}${request.url}`, {
         method, headers, ...(!["GET", "HEAD"].includes(method) ? { body: request, duplex: "half" } : {}),
       }));
       response.writeHead(result.status, Object.fromEntries(result.headers));

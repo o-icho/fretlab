@@ -2,6 +2,7 @@ import { decodeContentTrack } from "./content.ts";
 import { decodeBackingTrackSummary } from "../../domain/music/backingTracks.ts";
 import { decodeTrackDetail, detailPath, loadTrackDetail } from "./detail.ts";
 import { formatBackingTrackKey } from "./keys.ts";
+import { formatTrackTime } from "./formatTrackTime.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -17,6 +18,14 @@ test("tonalités françaises des fiches : mode, orthographe et valeurs éditoria
     ["C", "Do majeur"], ["Am", "La mineur"], ["F♯ minor", "Fa dièse mineur"],
     ["G♭", "Sol bémol majeur"], ["C♭ majeur", "Do bémol majeur"], ["E dorien", "E dorien"],
   ]) assert.equal(formatBackingTrackKey(key), label);
+});
+
+test("les repères de la grille distinguent deux accords dans la même seconde", () => {
+  assert.equal(formatTrackTime(563, true), "0:00,5");
+  assert.equal(formatTrackTime(972, true), "0:00,9");
+  assert.equal(formatTrackTime(59_999, true), "0:59,9");
+  assert.equal(formatTrackTime(60_000, true), "1:00,0");
+  assert.equal(formatTrackTime(180_763), "3:00");
 });
 
 test("audio 248 s / timeline MIDI 214 s : durée et silence harmonique préservés", async () => {

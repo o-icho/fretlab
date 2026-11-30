@@ -9,13 +9,13 @@ import { useAudioPause } from "@/features/audio/useAudioPause";
 import { ChordDiagramButton } from "@/features/chords/components/ChordDiagramButton";
 import { TrackTransport } from "./TrackTransport";
 import { formatTrackTempo } from "./formatTempo";
+import { formatTrackTime } from "./formatTrackTime";
 import styles from "./backingTracks.module.css";
 
 const BackingChordPositions = dynamic(() => import("./BackingChordPositions"), {
   loading: () => <p role="status">Chargement du diagramme…</p>,
 });
 
-const timeLabel = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 export function BackingTrackPlayer({ track, showTrackInfo = true }: { track: BackingTrack; showTrackInfo?: boolean }) {
   const id = useId();
   const backing = useRef<HTMLAudioElement>(null), example = useRef<HTMLAudioElement>(null);
@@ -80,8 +80,8 @@ export function BackingTrackPlayer({ track, showTrackInfo = true }: { track: Bac
       </>}
     </div>
     <label htmlFor={`${id}-seek`}>Position dans le morceau</label>
-    <input id={`${id}-seek`} type="range" min="0" max={track.durationMs} step="100" value={state.time} disabled={!state.ready} aria-valuetext={timeLabel(state.time)} onChange={e => { transport.current?.seek(Number(e.target.value)); refresh(); }} />
-    <div className={styles.times}><span>{timeLabel(state.time)}</span><span>{timeLabel(track.durationMs)}</span></div>
+    <input id={`${id}-seek`} type="range" min="0" max={track.durationMs} step="100" value={state.time} disabled={!state.ready} aria-valuetext={formatTrackTime(state.time)} onChange={e => { transport.current?.seek(Number(e.target.value)); refresh(); }} />
+    <div className={styles.times}><span>{formatTrackTime(state.time)}</span><span>{formatTrackTime(track.durationMs)}</span></div>
     <div className={styles.controls}>
       <button className={styles.play} aria-label={state.playing ? "Mettre en pause" : "Lire"} disabled={!state.ready} onClick={() => { const p = transport.current; if (!p) return; if (!p.active.paused && !p.active.ended) pause(); else { if (p.active.ended || p.timeMs >= track.durationMs) p.seek(0); void p.play().then(refresh); refresh(); } }}><span aria-hidden="true">{state.playing ? "Ⅱ" : "▶"}</span> {state.playing ? "Pause" : "Play"}</button>
       {track.audio.exampleUrl ? <button aria-pressed={state.mode === "EXAMPLE"} disabled={!state.example} onClick={() => { void transport.current?.switchMode(state.mode === "EXAMPLE" ? "BACKING" : "EXAMPLE").then(refresh); refresh(); }}>Exemple {state.mode === "EXAMPLE" ? "ON" : "OFF"}</button> : <Link className={styles.contribute} href={`/backing-tracks/${encodeURIComponent(track.slug)}/submit-example/`} lang="en">Example not available · Send yours</Link>}

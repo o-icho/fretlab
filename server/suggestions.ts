@@ -1,0 +1,66 @@
+import { validEmail } from "../src/features/backing-tracks/submission.ts";
+import { SUGGESTION_CATEGORIES, SUGGESTION_MESSAGE_MAX_LENGTH } from "../src/features/suggestions/contract.ts";
+import { boundedBody, InvalidSubmission, submissionEndpoint } from "./submission-request.ts";
+
+const fields = new Set(["category", "message", "email", "website"]);
+const rateWindowMs = 10 * 60_000;
+
+interface Dependencies {
+  configuration(): { apiKey?: string; fromEmail?: string; recipientEmail?: string };
+  send(apiKey: string, mail: { from: string; to: string; replyTo?: string; subject: string; text: string }): Promise<void>;
+  now?: () => number;
+}
+
+function singleAddress(value: string) {
+  return validEmail(value) && !/[,;\u0000-\u001f\u007f]/.test(value);
+}
+
+async function readSuggestion(request: Request) {
+  if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") throw new InvalidSubmission(415);
+  // Even JSON that escapes every UTF-16 code unit of the message fits in 32 KiB.
+  const body = await boundedBody(request, 32 * 1024);
+  let data;
+  try { data = await body.json(); }
+  catch { throw new InvalidSubmission(); }
+  if (!data || typeof data !== "object" || Array.isArray(data) || Object.keys(data).some(key => !fields.has(key))) throw new InvalidSubmission();
+  const { category, message, email = "", website = "" } = data;
+  if (!SUGGESTION_CATEGORIES.includes(category) || typeof message !== "string" || typeof email !== "string" || typeof website !== "string") throw new InvalidSubmission();
+  const content = message.trim(), replyAddress = email.trim();
+  if (!content || content.length > SUGGESTION_MESSAGE_MAX_LENGTH || content.includes("\0") || (replyAddress && !singleAddress(replyAddress))) throw new InvalidSubmission();
+  return { category, content, replyAddress, website };
+}
+
+export function createSuggestionHandler(deps: Dependencies) {
+  // A bounded, per-instance limit on outbound mail, including concurrent attempts.
+  const counts = new Map<string, number>();
+  let resetAt = 0;
+  return submissionEndpoint(async (request, reply) => {
+    const { apiKey, fromEmail, recipientEmail } = deps.configuration();
+    if (!apiKey?.trim() || !fromEmail || !singleAddress(fromEmail) || !recipientEmail || !singleAddress(recipientEmail)) return reply(503, "SERVER_CONFIGURATION_ERROR");
+    try {
+      const { category, content, replyAddress, website } = await readSuggestion(request);
+      if (website) return reply(200, "SENT");
+      const now = (deps.now ?? Date.now)();
+      if (now >= resetAt) {
+        counts.clear();
+        resetAt = now + rateWindowMs;
+      }
+      const client = request.headers.get("x-vercel-forwarded-for") ?? request.headers.get("x-forwarded-for") ?? "local";
+      const count = counts.get(client) ?? 0;
+      if (count >= 5 || (!count && counts.size >= 10_000)) {
+        return reply(429, "RATE_LIMITED", { "Retry-After": String(Math.ceil((resetAt - now) / 1000)) });
+      }
+      counts.set(client, count + 1);
+      await deps.send(apiKey, {
+        from: fromEmail,
+        to: recipientEmail,
+        subject: category === "suggestion" ? "[FretLab] Suggestion d’amélioration" : "[FretLab] Message général",
+        text: content,
+        ...(replyAddress ? { replyTo: replyAddress } : {}),
+      });
+      return reply(200, "SENT");
+    } catch (error) {
+      return error instanceof InvalidSubmission ? reply(error.status, "INVALID_SUBMISSION") : reply(502, "SEND_FAILED");
+    }
+  });
+}

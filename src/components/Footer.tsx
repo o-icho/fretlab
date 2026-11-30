@@ -16,6 +16,7 @@ export function Footer() {
             <h2>Explorer</h2>
             <Link href="/">Accueil</Link>
             <Link href="/#outils">Les outils</Link>
+            <Link href="/suggestions/">Suggestions</Link>
             <Link href="/a-propos">À propos</Link>
           </nav>
           <nav aria-label="Outils de pied de page">

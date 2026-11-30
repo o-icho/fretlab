@@ -8,6 +8,7 @@ export const PUBLIC_PATHS = [
   ...getEnabledFeatures().map(feature => feature.id === "backingTracks" ? cataloguePagePath(1) : feature.href),
   ...(isFeatureEnabled("strings") ? Object.values(stringTools).map(tool => tool.href) : []),
   "/articles",
+  "/suggestions/",
   "/a-propos",
 ] as const;
 export function sitemapEntries(
