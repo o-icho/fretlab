@@ -1,14 +1,22 @@
 "use client";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { chordsAt, validAudioUrl, type BackingTrack } from "@/domain/music/backingTracks";
+import { isChord } from "@/domain/music/chords";
+import { parseChordName } from "@/domain/music/query";
 import { useAudioPause } from "@/features/audio/useAudioPause";
+import { ChordDiagramButton } from "@/features/chords/components/ChordDiagramButton";
 import { TrackTransport } from "./TrackTransport";
 import { formatTrackTempo } from "./formatTempo";
 import styles from "./backingTracks.module.css";
 
+const BackingChordPositions = dynamic(() => import("./BackingChordPositions"), {
+  loading: () => <p role="status">Chargement du diagramme…</p>,
+});
+
 const timeLabel = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
-export function BackingTrackPlayer({ track }: { track: BackingTrack }) {
+export function BackingTrackPlayer({ track, showTrackInfo = true }: { track: BackingTrack; showTrackInfo?: boolean }) {
   const id = useId();
   const backing = useRef<HTMLAudioElement>(null), example = useRef<HTMLAudioElement>(null);
   const transport = useRef<TrackTransport | null>(null);
@@ -56,9 +64,21 @@ export function BackingTrackPlayer({ track }: { track: BackingTrack }) {
   const chords = chordsAt(track.chordTimeline, state.logicalTime, track.chordCoverageEndMs);
   return <section className={styles.player} aria-label={`Lecteur : ${track.title}`}>
     <audio ref={backing} preload="metadata" /><audio ref={example} preload="metadata" />
-    <p className="eyebrow">{track.style ?? "ACCOMPAGNEMENT"}</p>
-    <h2>{track.title}</h2><p className={styles.meta}>{track.key} · {formatTrackTempo(track.bpm)} · {state.mode === "EXAMPLE" ? "Exemple complet" : "Backing sans lead"}</p>
-    <div className={styles.chord} aria-live="polite" aria-atomic="true">{track.chordTimeline.length === 0 ? <span className={styles.noChords}>Accords non disponibles</span> : chords.current && <><span>Accord courant</span><strong>{chords.current.symbol}</strong>{chords.next && <p>Suivant : <b>{chords.next.symbol}</b></p>}</>}</div>
+    {showTrackInfo && <>
+      <p className="eyebrow">{track.style ?? "ACCOMPAGNEMENT"}</p>
+      <h2>{track.title}</h2><p className={styles.meta}>{track.key} · {formatTrackTempo(track.bpm)} · {state.mode === "EXAMPLE" ? "Exemple complet" : "Backing sans lead"}</p>
+    </>}
+    <div className={styles.chord} aria-live="polite" aria-atomic="true">
+      {track.chordTimeline.length === 0 ? <span className={styles.noChords}>Accords non disponibles</span> : chords.current && <>
+        <span>Accord courant</span>
+        {!state.playing && (isChord(chords.current.symbol) || parseChordName(chords.current.symbol))
+          ? <ChordDiagramButton key={chords.current.symbol} name={chords.current.symbol} className={styles.chordButton}>
+              <BackingChordPositions symbol={chords.current.symbol} />
+            </ChordDiagramButton>
+          : <strong>{chords.current.symbol}</strong>}
+        {chords.next && <p>Suivant : <b>{chords.next.symbol}</b></p>}
+      </>}
+    </div>
     <label htmlFor={`${id}-seek`}>Position dans le morceau</label>
     <input id={`${id}-seek`} type="range" min="0" max={track.durationMs} step="100" value={state.time} disabled={!state.ready} aria-valuetext={timeLabel(state.time)} onChange={e => { transport.current?.seek(Number(e.target.value)); refresh(); }} />
     <div className={styles.times}><span>{timeLabel(state.time)}</span><span>{timeLabel(track.durationMs)}</span></div>

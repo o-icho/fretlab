@@ -12,7 +12,10 @@
 /* Explicit rows reserve the same space even when the live region is empty. */
 .chord { --chord-size: clamp(52px, 12vw, 96px); display: grid; grid-template-rows: 20px calc(var(--chord-size) * 1.4) 24px; text-align: center; padding: 35px 0; }
 .chord span { font-size: 13px; line-height: 20px; color: var(--muted); }
-.chord strong { display: block; min-width: 0; font-size: var(--chord-size); color: var(--accent); line-height: 1.4; white-space: nowrap; overflow-x: auto; }
+.chord strong, .chord .chordButton { display: block; min-width: 0; font-size: var(--chord-size); font-weight: 700; color: var(--accent); line-height: 1.4; white-space: nowrap; overflow-x: auto; }
+.chord .chordButton { justify-self: center; max-width: 100%; padding: 0 4px; border: 0; background: transparent; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .1em; }
+.chord .chordButton:hover { color: var(--accent-hover); }
+.diagramCaption { font-size: .9rem; line-height: 1.5; color: var(--text); text-align: center; }
 .chord p { margin: 0; font-size: 15px; line-height: 24px; color: var(--muted); white-space: nowrap; overflow-x: auto; }
 .chord b { color: var(--text); }
 .times { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; color: var(--muted); }
@@ -37,4 +40,11 @@
 .selection { margin-top: 28px; }
 .selection > button { margin-bottom: 12px; }
 .controls { align-items: center; flex-wrap: wrap; }
+.collections, .pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.collections { max-width: 900px; margin: 0 auto 24px; }
+.collections a, .pagination a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--control-border); border-radius: 8px; }
+.collections a:hover, .pagination a:hover { border-color: var(--accent); color: var(--accent); }
+.collections a[aria-current="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.pagination { justify-content: center; margin-top: 28px; gap: 16px; }
+.pagination span { color: var(--muted); }
 @media(max-width: 540px) { .filters, .results { grid-template-columns: 1fr; } }

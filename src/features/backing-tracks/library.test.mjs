@@ -2,10 +2,28 @@ import { normalizeBackingTrackKeyRoot } from "./keys.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import styles from "../../data/backing-tracks/backing-track-styles.json" with { type: "json" };
-import { filterOptions, readFilters, queryTracks, filterQuery } from "./library.ts";
+import { catalogueHref, filterOptions, readFilters, queryTracks, filterQuery } from "./library.ts";
 import { formatTrackTempo } from "./formatTempo.ts";
+import { getStyleCollections, getStyleCollectionForTrack } from "./styleCollections.ts";
 import { BACKING_TRACK_TEMPO_RANGES, matchesTempoRange, styleLabel, validateStyles } from "./filterConfig.ts";
 const tracks = Array.from({length:30}, (_, i) => ({id:String(i),style:i%2 ? "rock":"blues",key:i%3 ? "C#":"Db",bpm:80+i}));
+test("les collections et les liens des fiches suivent les mêmes sous-styles que les filtres", () => {
+  const catalogue = [
+    { id: "swing-a", style: "Swing manouche" },
+    { id: "swing-b", style: "Swing manouche" },
+    { id: "valse", style: "Valse manouche" },
+    { id: "reggae", style: "Reggae roots" },
+  ];
+  const collections = getStyleCollections(catalogue);
+  assert.deepEqual(collections.map(collection => collection.id), ["jazz-manouche"]);
+  const [manouche] = collections;
+  assert.deepEqual(manouche.tracks, queryTracks(catalogue, { genre: manouche.id, page: 1 }).items);
+  for (const track of manouche.tracks) {
+    assert.equal(getStyleCollectionForTrack(track)?.href, manouche.href);
+  }
+  assert.equal(getStyleCollectionForTrack(catalogue[3]), undefined);
+  assert.deepEqual(getStyleCollections([]), []);
+});
 test("le tempo affiché est arrondi au dixième avec une virgule française", () => {
   assert.equal(formatTrackTempo(127.37), "127,4 BPM");
   assert.equal(formatTrackTempo(57.62), "57,6 BPM");
@@ -23,6 +41,47 @@ test("sans filtres : ordre et pagination stables",()=>{
  assert.equal(r.total,30);assert.equal(r.items.length,12);assert.equal(r.pages,3);assert.equal(r.items[0].id,"0");assert.equal(filterQuery(f),"");
  assert.equal(queryTracks(tracks,{...f,page:2}).items[0].id,"12");
 });
+
+test("la pagination publiée utilise des liens statiques et conserve les filtres et les pages locales en URL", () => {
+  assert.equal(catalogueHref({ page: 1 }, 5), "/backing-tracks/");
+  assert.equal(catalogueHref(readFilters(new URLSearchParams("page=3")), 5), "/backing-tracks/page/3/");
+  assert.equal(catalogueHref({ genre: "blues", key: "F#", page: 2 }, 5), "/backing-tracks/?genre=blues&key=F%23&page=2");
+  assert.equal(catalogueHref({ page: 6 }, 5), "/backing-tracks/?page=6");
+});
+
+test("une page de style démarre sur son genre et accepte les filtres de l’URL", () => {
+  const initial = readFilters(new URLSearchParams(), { genre: "blues", page: 1 });
+  assert.equal(initial.genre, "blues");
+  assert.equal(queryTracks(tracks, initial).total, 15);
+
+  const refined = readFilters(new URLSearchParams("key=C%23&tempo=90-120&page=2"), { genre: "blues" });
+  assert.deepEqual(refined, { genre: "blues", key: "C#", tempoRange: "90-120", page: 2 });
+  assert.equal(readFilters(new URLSearchParams("genre=inconnu"), { genre: "blues" }).genre, "blues");
+  assert.equal(readFilters(new URLSearchParams("genre=rock"), { genre: "blues" }).genre, "rock");
+  assert.equal(readFilters(new URLSearchParams(), { page: 3 }).page, 3);
+});
+
+test("le lien historique et le lien de collection rétablissent les mêmes filtres", () => {
+  const collections = getStyleCollections(tracks);
+  const fromQuery = readFilters(new URLSearchParams("genre=blues&key=C%23&tempo=90-120&page=2"));
+  const href = catalogueHref(fromQuery, 3, collections);
+  const url = new URL(href, "https://fretlab.fr");
+  assert.equal(url.pathname, "/backing-tracks/styles/blues/");
+  assert.equal(url.searchParams.has("genre"), false);
+  assert.deepEqual(readFilters(url.searchParams, { genre: "blues" }), fromQuery);
+  assert.equal(catalogueHref({ genre: "blues", page: 1 }, 3, collections), "/backing-tracks/styles/blues/");
+});
+
+test("changer de style conserve les autres critères et tous les morceaux rouvre le catalogue", () => {
+  const collections = getStyleCollections(tracks);
+  const filters = { genre: "blues", key: "G", tempoRange: "90-120", page: 2 };
+  assert.equal(catalogueHref({ ...filters, genre: "rock", page: 1 }, 3, collections),
+    "/backing-tracks/styles/rock/?key=G&tempo=90-120");
+  assert.equal(catalogueHref({ ...filters, genre: "funk", page: 1 }, 3, collections),
+    "/backing-tracks/?genre=funk&key=G&tempo=90-120");
+  assert.equal(catalogueHref({ page: 1 }, 3, collections), "/backing-tracks/");
+});
+
 test("styles exclusivement issus du JSON, même catalogue vide ou style inconnu",()=>{
  assert.deepEqual(filterOptions(tracks).styles,styles);
  assert.deepEqual(filterOptions([]).styles,styles);

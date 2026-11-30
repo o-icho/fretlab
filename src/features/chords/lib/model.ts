@@ -1,24 +1,9 @@
-import type { ChordRoot, ChordQuality } from "../../../domain/music/catalog.ts";
+import { ROOTS, type ChordRoot, type ChordQuality } from "../../../domain/music/catalog.ts";
+import { frenchNoteName, parseNote } from "../../../domain/music/pitch.ts";
 export * from "../../../domain/music/catalog.ts";
-export const ROOT_LABELS: Record<ChordRoot, string> = {
-  C: "Do",
-  "C#": "Do dièse",
-  Db: "Ré bémol",
-  D: "Ré",
-  "D#": "Ré dièse",
-  Eb: "Mi bémol",
-  E: "Mi",
-  F: "Fa",
-  "F#": "Fa dièse",
-  Gb: "Sol bémol",
-  G: "Sol",
-  "G#": "Sol dièse",
-  Ab: "La bémol",
-  A: "La",
-  "A#": "La dièse",
-  Bb: "Si bémol",
-  B: "Si",
-};
+export const ROOT_LABELS = Object.fromEntries(
+  ROOTS.map(root => [root, frenchNoteName(parseNote(root)!.spelling)]),
+) as Record<ChordRoot, string>;
 // Low E -> high e; -1 = muted, 0 = open, positive frets are absolute.
 export type SixStrings<T> = readonly [T, T, T, T, T, T];
 export type Finger = 0 | 1 | 2 | 3 | 4;

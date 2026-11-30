@@ -1,52 +1,135 @@
 "use client";
+
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import type { BackingTrack, BackingTrackSummary } from "@/domain/music/backingTracks";
+import { BACKING_TRACK_TEMPO_RANGES } from "./filterConfig";
+import { catalogueHref, cataloguePagePath, filterOptions, queryTracks, readFilters, type TrackFilters } from "./library";
+import { PublishedTrackList } from "./PublishedTrackList";
 import { LocalTrackRepository } from "./TrackRepository";
-import { TrackDetailPlayer } from "./TrackDetailPlayer";
-import { formatTrackTempo } from "./formatTempo";
-import { filterOptions, filterQuery, queryTracks, readFilters, type TrackFilters } from "./library";
 import styles from "./backingTracks.module.css";
-import { BACKING_TRACK_TEMPO_RANGES, styleLabel } from "./filterConfig";
+
 const repository = new LocalTrackRepository();
-export function BackingTracks({ catalogue, adminEnabled }: { catalogue: BackingTrackSummary[]; adminEnabled: boolean }) {
-  const params = useSearchParams(), pathname = usePathname();
-  const [local, setLocal] = useState<BackingTrack[]>([]), [loaded, setLoaded] = useState(false);
-  const [selected, setSelected] = useState(""), [message, setMessage] = useState("");
-  const playerPanel = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (selected) { playerPanel.current?.focus({ preventScroll: true }); playerPanel.current?.scrollIntoView({ block: "start" }); } }, [selected]);
-  useEffect(() => { let mounted = true; queueMicrotask(() => { if (!mounted) return; try { setLocal(repository.list()); } catch { setMessage("Bibliothèque locale indisponible. Le catalogue reste accessible."); } setLoaded(true); }); return () => { mounted = false; }; }, []);
-  const tracks = [...catalogue, ...local.filter(t => !catalogue.some(c => c.id === t.id))];
-  const filters = readFilters(new URLSearchParams(params.toString()));
-  const result = queryTracks(tracks, filters), options = filterOptions();
-  const normalized = filterQuery({ ...filters, page: result.page });
+
+// Only the query string needs hydration; the catalogue and its links are pre-rendered.
+function SearchParameters({ onChange }: { onChange: (search: string) => void }) {
+  const search = useSearchParams().toString();
+  useEffect(() => { onChange(search); }, [onChange, search]);
+  return null;
+}
+
+interface CatalogueProps {
+  catalogue: BackingTrackSummary[];
+  adminEnabled: boolean;
+  collections: { id: string; label: string; href: string }[];
+  initialGenre?: string;
+  initialPage: number;
+}
+
+export function BackingTracks({ catalogue, adminEnabled, collections, initialGenre, initialPage }: CatalogueProps) {
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const [local, setLocal] = useState<BackingTrack[] | null>(null);
+  const [message, setMessage] = useState("");
+
   useEffect(() => {
-    if (loaded && normalized !== params.toString()) window.history.replaceState(null, "", `${pathname}${normalized ? `?${normalized}` : ""}`);
-  }, [loaded, normalized, params, pathname]);
-  const update = (next: TrackFilters) => { const query = filterQuery(next); window.history.pushState(null, "", `${pathname}${query ? `?${query}` : ""}`); };
+    let mounted = true;
+    queueMicrotask(() => {
+      if (!mounted) return;
+      try {
+        setLocal(repository.list());
+      } catch {
+        setMessage("Bibliothèque locale indisponible. Le catalogue reste accessible.");
+        setLocal([]);
+      }
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  const localTracks = (local ?? []).filter(t => !catalogue.some(c => c.id === t.id));
+  const filters = readFilters(new URLSearchParams(search), { genre: initialGenre, page: initialPage });
+  const options = filterOptions();
+  const result = queryTracks([...catalogue, ...localTracks], filters);
+  const publishedPages = queryTracks(catalogue, { page: 1 }).pages;
   const active = Boolean(filters.genre || filters.key || filters.tempoRange);
-  const current = tracks.find(t => t.id === selected);
+  const hrefFor = (next: TrackFilters) => catalogueHref(next, publishedPages, collections);
+  const currentHref = hrefFor({ ...filters, page: result.page });
+  const allTracksHref = cataloguePagePath(1);
+  useEffect(() => {
+    // A legacy ?page=N may refer to local imports. Wait until they have been read before clamping it.
+    if (!search || !local || search !== new URLSearchParams(window.location.search).toString()) return;
+    if (window.location.pathname + window.location.search !== currentHref) {
+      router.replace(currentHref + window.location.hash, { scroll: false });
+    }
+  }, [search, local, currentHref, router]);
+
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const query = new URLSearchParams();
+    for (const name of ["genre", "key", "tempo"]) {
+      const value = data.get(name);
+      if (typeof value === "string" && value) query.set(name, value);
+    }
+    router.push(hrefFor(readFilters(query)), { scroll: false });
+  }
+
   return <div className={styles.workspace}>
+    <Suspense fallback={null}><SearchParameters onChange={setSearch} /></Suspense>
+    {collections.length > 0 && <nav className={styles.collections} aria-label="Backing tracks par style">
+      <Link href={allTracksHref} scroll={false} aria-current={!active ? "true" : undefined}>Tous les morceaux</Link>
+      {collections.map(collection => <Link key={collection.id}
+        href={hrefFor({ ...filters, genre: collection.id, page: 1 })}
+        scroll={false} aria-current={filters.genre === collection.id ? "true" : undefined}>
+        {collection.label}
+      </Link>)}
+    </nav>}
     {adminEnabled && <p className={styles.help}><Link href="/backing-tracks/ajouter/">Ajouter un morceau</Link></p>}
-    <form className={styles.library} key={normalized} onSubmit={event => {
-      event.preventDefault(); const data = new FormData(event.currentTarget), query = new URLSearchParams();
-      for (const key of ["genre", "key", "tempo"]) { const value = String(data.get(key) ?? ""); if (value) query.set(key, value); }
-      update({ ...readFilters(query), page: 1 });
-    }}>
+    <form className={styles.library} key={`filters-${currentHref}`} action="/backing-tracks/" method="get" onSubmit={applyFilters}>
       <h2>Parcourir les morceaux</h2>
       <div className={styles.filters}>
-        <div><label htmlFor="track-genre">Style</label><select id="track-genre" name="genre" defaultValue={filters.genre ?? ""}><option value="">Tous les styles</option>{options.styles.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></div>
-        <div><label htmlFor="track-key">Tonalité</label><select id="track-key" name="key" defaultValue={filters.key ?? ""}><option value="">Toutes les tonalités</option>{options.keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}</select></div>
-        <div><label htmlFor="track-tempo">Tempo</label><select id="track-tempo" name="tempo" defaultValue={filters.tempoRange ?? ""}><option value="">Tous les tempos</option>{BACKING_TRACK_TEMPO_RANGES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></div>
+        <div>
+          <label htmlFor="track-genre">Style</label>
+          <select id="track-genre" name="genre" defaultValue={filters.genre ?? ""}>
+            <option value="">Tous les styles</option>
+            {options.styles.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="track-key">Tonalité</label>
+          <select id="track-key" name="key" defaultValue={filters.key ?? ""}>
+            <option value="">Toutes les tonalités</option>
+            {options.keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="track-tempo">Tempo</label>
+          <select id="track-tempo" name="tempo" defaultValue={filters.tempoRange ?? ""}>
+            <option value="">Tous les tempos</option>
+            {BACKING_TRACK_TEMPO_RANGES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
+          </select>
+        </div>
       </div>
-      <div className={styles.controls}><button type="submit">Appliquer les filtres</button>{active && <button type="button" onClick={() => update({page:1})}>Réinitialiser les filtres</button>}</div>
+      <div className={styles.controls}>
+        <button type="submit">Appliquer les filtres</button>
+        {active && <button type="button" onClick={() => router.push(allTracksHref, { scroll: false })}>Réinitialiser les filtres</button>}
+      </div>
     </form>
-    <p role="status" className={styles.help}>{loaded ? `${result.total} morceau${result.total === 1 ? "" : "x"}` : "Chargement de la bibliothèque…"}</p>
+    <p role="status" className={styles.help}>{result.total} morceau{result.total === 1 ? "" : "x"}</p>
     {message && <p role="status">{message}</p>}
-    {loaded && !result.total && <div className={styles.library}><p>Aucun backing track ne correspond à ces filtres.</p>{active ? <button onClick={() => update({page:1})}>Réinitialiser les filtres</button> : <p className={styles.help}>Les premiers morceaux seront disponibles prochainement.</p>}</div>}
-    <ul className={styles.results}>{result.items.map(track => <li key={track.id}><h2>{catalogue.some(t => t.id === track.id) ? <Link href={`/backing-tracks/${track.slug}/`}>{track.title}</Link> : track.title}</h2><p>{styleLabel(track.style)} · {track.key} · {formatTrackTempo(track.bpm)}</p><button onClick={() => setSelected(track.id)} aria-label={`Ouvrir le player : ${track.title}`}>Écouter</button></li>)}</ul>
-    <nav className={styles.controls} aria-label="Pagination des backing tracks"><button disabled={result.page <= 1} onClick={() => update({...filters,page:result.page-1})}>Précédent</button><span>Page {result.page} / {result.pages}</span><button disabled={result.page >= result.pages} onClick={() => update({...filters,page:result.page+1})}>Suivant</button></nav>
-    {current && <div ref={playerPanel} tabIndex={-1} aria-label={`Player : ${current.title}`} className={styles.selection}><button onClick={() => setSelected("")}>Fermer le player</button><TrackDetailPlayer key={current.id} summary={current} localTrack={catalogue.some(t => t.id === current.id) ? undefined : local.find(t => t.id === current.id)} /></div>}
+    {!result.total && <div className={styles.library}>
+      <p>Aucun backing track ne correspond à ces filtres.</p>
+      {active
+        ? <button onClick={() => router.push(allTracksHref, { scroll: false })}>Réinitialiser les filtres</button>
+        : <p className={styles.help}>Les premiers morceaux seront disponibles prochainement.</p>}
+    </div>}
+    <PublishedTrackList key={currentHref} tracks={result.items} localTracks={localTracks}>
+      {result.pages > 1 && <nav className={styles.pagination} aria-label="Pagination des backing tracks">
+        {result.page > 1 && <Link rel="prev" href={hrefFor({ ...filters, page: result.page - 1 })}>Précédent</Link>}
+        <span>Page {result.page} / {result.pages}</span>
+        {result.page < result.pages && <Link rel="next" href={hrefFor({ ...filters, page: result.page + 1 })}>Suivant</Link>}
+      </nav>}
+    </PublishedTrackList>
   </div>;
 }

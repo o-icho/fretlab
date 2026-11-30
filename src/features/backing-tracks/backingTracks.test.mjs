@@ -1,6 +1,7 @@
 import { decodeContentTrack } from "./content.ts";
 import { decodeBackingTrackSummary } from "../../domain/music/backingTracks.ts";
 import { decodeTrackDetail, detailPath, loadTrackDetail } from "./detail.ts";
+import { formatBackingTrackKey } from "./keys.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -10,6 +11,13 @@ import { LocalTrackRepository } from "./TrackRepository.ts";
 const fixture = () => ({ id: "test", slug: "test", title: "Test", key: "A", bpm: 120, durationMs: 10000, audio: { backingUrl: "/audio/test.wav", exampleUrl: "/audio/example.wav", exampleOffsetMs: 500 }, chordTimeline: [{ symbol: "A7", startMs: 0, endMs: 2000 }, { symbol: "D7", startMs: 3000, endMs: 6000 }, { symbol: "E7", startMs: 6000, endMs: 10000 }] });
 const contentFixture = () => { const { audio, ...track } = fixture(); return { ...track, exampleOffsetMs: audio.exampleOffsetMs }; };
 const media = () => ({ currentTime: 0, duration: 11, volume: 1, paused: true, readyState: 1, async play() { this.paused = false; }, pause() { this.paused = true; } });
+
+test("tonalités françaises des fiches : mode, orthographe et valeurs éditoriales préservés", () => {
+  for (const [key, label] of [
+    ["C", "Do majeur"], ["Am", "La mineur"], ["F♯ minor", "Fa dièse mineur"],
+    ["G♭", "Sol bémol majeur"], ["C♭ majeur", "Do bémol majeur"], ["E dorien", "E dorien"],
+  ]) assert.equal(formatBackingTrackKey(key), label);
+});
 
 test("audio 248 s / timeline MIDI 214 s : durée et silence harmonique préservés", async () => {
   const track = decodeBackingTrack({ ...fixture(), durationMs: 248000, chordTimeline: [

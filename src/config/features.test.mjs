@@ -20,7 +20,7 @@ test("navigation et cartes partagent la liste filtrée ; sitemap filtré",()=>{
   assert.equal(tools.some(tool=>tool.id===disabled.id),false);
   assert.equal(PUBLIC_PATHS.includes(disabled.href),false);
   assert.ok(tools.some(tool=>tool.id==="drumMachine"));
-  for(const feature of tools) assert.ok(PUBLIC_PATHS.includes(feature.href));
+  for(const feature of tools) assert.ok(PUBLIC_PATHS.some(path => path.replace(/\/$/, "") === feature.href));
   for (const slug of ["choisir", "comparer", "justesse"])
     assert.ok(PUBLIC_PATHS.includes("/outils/cordes-et-reglages/" + slug));
 });

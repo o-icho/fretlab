@@ -42,6 +42,15 @@ const NATURAL_PITCH: Record<NoteLetter, number> = {
 const NOTE = /^([A-G])([#b♯♭]?)$/;
 export type PitchClass = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 export type NoteSpelling = { letter: NoteLetter; accidental: -1 | 0 | 1 };
+const FRENCH_LETTERS: Record<NoteLetter, string> = {
+  C: "Do", D: "Ré", E: "Mi", F: "Fa", G: "Sol", A: "La", B: "Si",
+};
+
+export function frenchNoteName({ letter, accidental }: NoteSpelling): string {
+  const alteration = accidental === -1 ? " bémol" : accidental === 1 ? " dièse" : "";
+  return FRENCH_LETTERS[letter] + alteration;
+}
+
 export function pitchClass(value: number): PitchClass {
   if (!Number.isInteger(value)) throw new RangeError("Une pitch class exige un entier.");
   return (((value % 12) + 12) % 12) as PitchClass;

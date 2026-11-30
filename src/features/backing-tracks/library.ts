@@ -6,13 +6,13 @@ export interface TrackFilters { genre?: string; key?: BackingTrackKeyRoot; tempo
 export function filterOptions() {
   return { styles: BACKING_TRACK_STYLES, keys: BACKING_TRACK_KEYS };
 }
-export function readFilters(params: URLSearchParams): TrackFilters {
+export function readFilters(params: URLSearchParams, route: Partial<Pick<TrackFilters, "genre" | "page">> = {}): TrackFilters {
   const options = filterOptions();
   const positive = (key: string) => { const raw = params.get(key); if (!raw || !/^\d+(\.\d+)?$/.test(raw)) return undefined; const n = Number(raw); return Number.isFinite(n) && n > 0 ? n : undefined; };
-  const genre = styleId(params.get("genre") ?? undefined);
+  const genre = styleId(params.get("genre") ?? undefined) ?? route.genre;
   const key = options.keys.find(k => k.id === params.get("key"))?.id;
   const tempoRange = BACKING_TRACK_TEMPO_RANGES.find(r => r.id === params.get("tempo"))?.id;
-  const page = positive("page");
+  const page = params.has("page") ? positive("page") : route.page;
   return { genre, key, tempoRange, page: page && Number.isSafeInteger(page) ? page : 1 };
 }
 export function queryTracks(tracks: readonly BackingTrackSummary[], filters: TrackFilters, pageSize = BACKING_TRACKS_PAGE_SIZE) {
@@ -29,4 +29,20 @@ export function filterQuery(filters: TrackFilters): string {
   if (filters.tempoRange) params.set("tempo", filters.tempoRange);
   if (filters.page > 1) params.set("page", String(filters.page));
   return params.toString();
+}
+
+export function cataloguePagePath(page: number) {
+  return page > 1 ? `/backing-tracks/page/${page}/` : "/backing-tracks/";
+}
+
+export function catalogueHref(filters: TrackFilters, publishedPages: number, collections: readonly { id: string; href: string }[] = []) {
+  const collection = collections.find(item => item.id === filters.genre);
+  if (collection) {
+    const query = filterQuery({ ...filters, genre: undefined });
+    return query ? `${collection.href}?${query}` : collection.href;
+  }
+  if (filters.genre || filters.key || filters.tempoRange || filters.page > publishedPages) {
+    return `/backing-tracks/?${filterQuery(filters)}`;
+  }
+  return cataloguePagePath(filters.page);
 }
