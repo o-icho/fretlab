@@ -1,0 +1,566 @@
+{
+  "schemaVersion": 1,
+  "id": "acid-jazz-pocket",
+  "title": "Acid Jazz Pocket",
+  "style": "Acid jazz",
+  "bpm": 101.5,
+  "key": "Gm",
+  "durationMs": 179920,
+  "chordCoverageEndMs": 179920,
+  "exampleOffsetMs": 0,
+  "chordTimeline": [
+    {
+      "startMs": 7321,
+      "endMs": 8488,
+      "symbol": "G7",
+      "source": "midi",
+      "confidence": 0.62
+    },
+    {
+      "startMs": 8488,
+      "endMs": 9520,
+      "symbol": "Bb6",
+      "source": "midi",
+      "confidence": 0.59
+    },
+    {
+      "startMs": 9520,
+      "endMs": 11760,
+      "symbol": "Bb5",
+      "source": "midi",
+      "confidence": 0.59
+    },
+    {
+      "startMs": 11760,
+      "endMs": 14312,
+      "symbol": "Cm",
+      "source": "midi",
+      "confidence": 0.58
+    },
+    {
+      "startMs": 14312,
+      "endMs": 17440,
+      "symbol": "D7",
+      "source": "midi",
+      "confidence": 0.59
+    },
+    {
+      "startMs": 18560,
+      "endMs": 21282,
+      "symbol": "Gm9",
+      "source": "midi",
+      "confidence": 0.76
+    },
+    {
+      "startMs": 21282,
+      "endMs": 24037,
+      "symbol": "C9/E",
+      "source": "midi",
+      "confidence": 0.62
+    },
+    {
+      "startMs": 24037,
+      "endMs": 25880,
+      "symbol": "Am7b5",
+      "source": "midi",
+      "confidence": 0.56
+    },
+    {
+      "startMs": 25880,
+      "endMs": 28220,
+      "symbol": "D7",
+      "source": "manual",
+      "confidence": 0.9
+    },
+    {
+      "startMs": 28220,
+      "endMs": 30560,
+      "symbol": "Gm9",
+      "source": "manual",
+      "confidence": 0.9
+    },
+    {
+      "startMs": 30560,
+      "endMs": 32980,
+      "symbol": "Em7b5",
+      "source": "manual",
+      "confidence": 0.9
+    },
+    {
+      "startMs": 32980,
+      "endMs": 34740,
+      "symbol": "Ebmaj7",
+      "source": "manual",
+      "confidence": 0.9
+    },
+    {
+      "startMs": 35520,
+      "endMs": 37677,
+      "symbol": "D7b9",
+      "source": "midi",
+      "confidence": 0.72
+    },
+    {
+      "startMs": 37677,
+      "endMs": 40031,
+      "symbol": "Ebmaj7",
+      "source": "midi",
+      "confidence": 0.95
+    },
+    {
+      "startMs": 40031,
+      "endMs": 42109,
+      "symbol": "Ebm6",
+      "source": "midi",
+      "confidence": 0.55
+    },
+    {
+      "startMs": 42109,
+      "endMs": 44741,
+      "symbol": "Dm7",
+      "source": "midi",
+      "confidence": 0.76
+    },
+    {
+      "startMs": 44741,
+      "endMs": 47090,
+      "symbol": "Gm9",
+      "source": "midi",
+      "confidence": 0.73
+    },
+    {
+      "startMs": 47090,
+      "endMs": 47976,
+      "symbol": "Ebmaj7/G",
+      "source": "midi",
+      "confidence": 0.76
+    },
+    {
+      "startMs": 47976,
+      "endMs": 49445,
+      "symbol": "Abmaj9",
+      "source": "midi",
+      "confidence": 0.66
+    },
+    {
+      "startMs": 49445,
+      "endMs": 52320,
+      "symbol": "Ebm9",
+      "source": "midi",
+      "confidence": 0.81
+    },
+    {
+      "startMs": 56000,
+      "endMs": 58853,
+      "symbol": "Ebmaj7",
+      "source": "midi",
+      "confidence": 0.85
+    },
+    {
+      "startMs": 58853,
+      "endMs": 61126,
+      "symbol": "Ebmadd9",
+      "source": "midi",
+      "confidence": 0.56
+    },
+    {
+      "startMs": 61126,
+      "endMs": 63480,
+      "symbol": "Bbmaj9",
+      "source": "midi",
+      "confidence": 0.73
+    },
+    {
+      "startMs": 63480,
+      "endMs": 65918,
+      "symbol": "Gm7",
+      "source": "midi",
+      "confidence": 0.69
+    },
+    {
+      "startMs": 65918,
+      "endMs": 66814,
+      "symbol": "Am7b5/Eb",
+      "source": "midi",
+      "confidence": 0.6
+    },
+    {
+      "startMs": 66814,
+      "endMs": 68267,
+      "symbol": "Am7b5",
+      "source": "midi",
+      "confidence": 0.69
+    },
+    {
+      "startMs": 68267,
+      "endMs": 70622,
+      "symbol": "Ebm6",
+      "source": "midi",
+      "confidence": 0.7
+    },
+    {
+      "startMs": 70622,
+      "endMs": 72977,
+      "symbol": "Gm7",
+      "source": "midi",
+      "confidence": 0.71
+    },
+    {
+      "startMs": 72977,
+      "endMs": 73862,
+      "symbol": "Fm7",
+      "source": "midi",
+      "confidence": 0.63
+    },
+    {
+      "startMs": 73862,
+      "endMs": 75336,
+      "symbol": "G7#5/Bb",
+      "source": "midi",
+      "confidence": 0.64
+    },
+    {
+      "startMs": 75336,
+      "endMs": 77702,
+      "symbol": "Ebmaj7",
+      "source": "midi",
+      "confidence": 0.85
+    },
+    {
+      "startMs": 77702,
+      "endMs": 80056,
+      "symbol": "Ebm6",
+      "source": "midi",
+      "confidence": 0.77
+    },
+    {
+      "startMs": 80056,
+      "endMs": 82411,
+      "symbol": "Dm7",
+      "source": "midi",
+      "confidence": 0.63
+    },
+    {
+      "startMs": 82411,
+      "endMs": 84760,
+      "symbol": "G7b9",
+      "source": "midi",
+      "confidence": 0.65
+    },
+    {
+      "startMs": 84760,
+      "endMs": 85943,
+      "symbol": "Cm7",
+      "source": "midi",
+      "confidence": 0.69
+    },
+    {
+      "startMs": 85943,
+      "endMs": 86834,
+      "symbol": "Dm7",
+      "source": "midi",
+      "confidence": 0.71
+    },
+    {
+      "startMs": 86834,
+      "endMs": 89480,
+      "symbol": "Ebmaj7",
+      "source": "midi",
+      "confidence": 0.84
+    },
+    {
+      "startMs": 89480,
+      "endMs": 93002,
+      "symbol": "D7",
+      "source": "midi",
+      "confidence": 0.74
+    },
+    {
+      "startMs": 93002,
+      "endMs": 93680,
+      "symbol": "D5",
+      "source": "midi",
+      "confidence": 0.74
+    },
+    {
+      "startMs": 93680,
+      "endMs": 96487,
+      "symbol": "Cm9",
+      "source": "midi",
+      "confidence": 0.63
+    },
+    {
+      "startMs": 96487,
+      "endMs": 98967,
+      "symbol": "Ebmaj7/F",
+      "source": "midi",
+      "confidence": 0.65
+    },
+    {
+      "startMs": 98967,
+      "endMs": 101342,
+      "symbol": "Bbmaj9",
+      "source": "midi",
+      "confidence": 0.62
+    },
+    {
+      "startMs": 101342,
+      "endMs": 103395,
+      "symbol": "Em7",
+      "source": "midi",
+      "confidence": 0.71
+    },
+    {
+      "startMs": 103395,
+      "endMs": 106045,
+      "symbol": "Eb6/A",
+      "source": "midi",
+      "confidence": 0.65
+    },
+    {
+      "startMs": 106045,
+      "endMs": 108305,
+      "symbol": "D7b9",
+      "source": "midi",
+      "confidence": 0.56
+    },
+    {
+      "startMs": 108305,
+      "endMs": 110778,
+      "symbol": "Gm11",
+      "source": "midi",
+      "confidence": 0.61
+    },
+    {
+      "startMs": 110778,
+      "endMs": 111970,
+      "symbol": "Abmaj7/G",
+      "source": "midi",
+      "confidence": 0.61
+    },
+    {
+      "startMs": 111970,
+      "endMs": 113152,
+      "symbol": "Bb11/G",
+      "source": "midi",
+      "confidence": 0.88
+    },
+    {
+      "startMs": 113152,
+      "endMs": 115412,
+      "symbol": "Ebmaj9",
+      "source": "midi",
+      "confidence": 0.59
+    },
+    {
+      "startMs": 115412,
+      "endMs": 117885,
+      "symbol": "A7#5",
+      "source": "midi",
+      "confidence": 0.87
+    },
+    {
+      "startMs": 117885,
+      "endMs": 120254,
+      "symbol": "Dm7",
+      "source": "midi",
+      "confidence": 0.71
+    },
+    {
+      "startMs": 120254,
+      "endMs": 122613,
+      "symbol": "G7",
+      "source": "midi",
+      "confidence": 0.85
+    },
+    {
+      "startMs": 122613,
+      "endMs": 124982,
+      "symbol": "Cm7",
+      "source": "midi",
+      "confidence": 0.84
+    },
+    {
+      "startMs": 124982,
+      "endMs": 127351,
+      "symbol": "Eb",
+      "source": "midi",
+      "confidence": 0.65
+    },
+    {
+      "startMs": 127351,
+      "endMs": 131600,
+      "symbol": "D7",
+      "source": "midi",
+      "confidence": 0.91
+    },
+    {
+      "startMs": 131600,
+      "endMs": 134495,
+      "symbol": "Gm7",
+      "source": "midi",
+      "confidence": 0.66
+    },
+    {
+      "startMs": 134495,
+      "endMs": 135573,
+      "symbol": "Gm7/F",
+      "source": "midi",
+      "confidence": 0.44
+    },
+    {
+      "startMs": 135573,
+      "endMs": 136876,
+      "symbol": "Bb6/F",
+      "source": "midi",
+      "confidence": 0.59
+    },
+    {
+      "startMs": 136876,
+      "endMs": 139237,
+      "symbol": "Bb6",
+      "source": "midi",
+      "confidence": 0.7
+    },
+    {
+      "startMs": 139237,
+      "endMs": 141612,
+      "symbol": "Ebmaj7",
+      "source": "midi",
+      "confidence": 0.69
+    },
+    {
+      "startMs": 141612,
+      "endMs": 143982,
+      "symbol": "Am7b5",
+      "source": "midi",
+      "confidence": 0.66
+    },
+    {
+      "startMs": 143982,
+      "endMs": 146358,
+      "symbol": "D7b5",
+      "source": "midi",
+      "confidence": 0.63
+    },
+    {
+      "startMs": 146358,
+      "endMs": 148734,
+      "symbol": "G7sus2",
+      "source": "midi",
+      "confidence": 0.55
+    },
+    {
+      "startMs": 148734,
+      "endMs": 149624,
+      "symbol": "Fm9",
+      "source": "midi",
+      "confidence": 0.62
+    },
+    {
+      "startMs": 149624,
+      "endMs": 151109,
+      "symbol": "Bb13",
+      "source": "midi",
+      "confidence": 0.85
+    },
+    {
+      "startMs": 151109,
+      "endMs": 153469,
+      "symbol": "Ebmaj7",
+      "source": "midi",
+      "confidence": 0.88
+    },
+    {
+      "startMs": 153469,
+      "endMs": 155843,
+      "symbol": "Eb9",
+      "source": "midi",
+      "confidence": 0.64
+    },
+    {
+      "startMs": 155843,
+      "endMs": 158233,
+      "symbol": "Dm7",
+      "source": "midi",
+      "confidence": 0.83
+    },
+    {
+      "startMs": 158233,
+      "endMs": 160623,
+      "symbol": "G7",
+      "source": "midi",
+      "confidence": 0.75
+    },
+    {
+      "startMs": 160623,
+      "endMs": 161826,
+      "symbol": "Cm7",
+      "source": "midi",
+      "confidence": 0.62
+    },
+    {
+      "startMs": 161826,
+      "endMs": 163060,
+      "symbol": "Dm7",
+      "source": "midi",
+      "confidence": 0.72
+    },
+    {
+      "startMs": 163060,
+      "endMs": 164263,
+      "symbol": "Ebmaj7",
+      "source": "midi",
+      "confidence": 0.78
+    },
+    {
+      "startMs": 164263,
+      "endMs": 165467,
+      "symbol": "D7#5",
+      "source": "midi",
+      "confidence": 0.68
+    },
+    {
+      "startMs": 165467,
+      "endMs": 167905,
+      "symbol": "Gm9",
+      "source": "midi",
+      "confidence": 0.69
+    },
+    {
+      "startMs": 167905,
+      "endMs": 170332,
+      "symbol": "Fadd9",
+      "source": "midi",
+      "confidence": 0.79
+    },
+    {
+      "startMs": 170332,
+      "endMs": 172750,
+      "symbol": "Cm9",
+      "source": "midi",
+      "confidence": 0.73
+    },
+    {
+      "startMs": 172750,
+      "endMs": 175214,
+      "symbol": "D7#5",
+      "source": "midi",
+      "confidence": 0.66
+    },
+    {
+      "startMs": 175214,
+      "endMs": 176396,
+      "symbol": "D7",
+      "source": "midi",
+      "confidence": 0.85
+    },
+    {
+      "startMs": 176396,
+      "endMs": 179920,
+      "symbol": "Gm9",
+      "source": "midi",
+      "confidence": 0.83
+    }
+  ]
+}
