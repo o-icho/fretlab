@@ -4,10 +4,41 @@ import { boundedBody, InvalidSubmission, submissionEndpoint } from "./submission
 
 const fields = new Set(["category", "message", "email", "website"]);
 const rateWindowMs = 10 * 60_000;
+const formPage = new URL("https://fretlab.fr/suggestions/");
+
+interface Suggestion {
+  to: string;
+  replyTo?: string;
+  subject: string;
+  text: string;
+}
+
+export async function sendSuggestion(suggestion: Suggestion, fetcher: typeof fetch = fetch) {
+  const response = await fetcher(`https://formsubmit.co/ajax/${encodeURIComponent(suggestion.to)}`, {
+    method: "POST",
+    headers: {
+      "Accept": "application/json",
+      "Content-Type": "application/json",
+      "Origin": formPage.origin,
+      "Referer": formPage.href,
+    },
+    redirect: "error",
+    signal: AbortSignal.timeout(8_000),
+    body: JSON.stringify({
+      _url: formPage.href,
+      _subject: suggestion.subject,
+      message: suggestion.text,
+      ...(suggestion.replyTo ? { email: suggestion.replyTo } : {}),
+    }),
+  });
+  if (!response.ok) throw new Error("Form submission failed");
+  const result = await response.json();
+  if (result?.success !== true && result?.success !== "true") throw new Error("Form submission failed");
+}
 
 interface Dependencies {
-  configuration(): { apiKey?: string; fromEmail?: string; recipientEmail?: string };
-  send(apiKey: string, mail: { from: string; to: string; replyTo?: string; subject: string; text: string }): Promise<void>;
+  recipient(): string | undefined;
+  send(suggestion: Suggestion): Promise<void>;
   now?: () => number;
 }
 
@@ -35,8 +66,8 @@ export function createSuggestionHandler(deps: Dependencies) {
   const counts = new Map<string, number>();
   let resetAt = 0;
   return submissionEndpoint(async (request, reply) => {
-    const { apiKey, fromEmail, recipientEmail } = deps.configuration();
-    if (!apiKey?.trim() || !fromEmail || !singleAddress(fromEmail) || !recipientEmail || !singleAddress(recipientEmail)) return reply(503, "SERVER_CONFIGURATION_ERROR");
+    const recipient = deps.recipient()?.trim();
+    if (!recipient || !singleAddress(recipient)) return reply(503, "SERVER_CONFIGURATION_ERROR");
     try {
       const { category, content, replyAddress, website } = await readSuggestion(request);
       if (website) return reply(200, "SENT");
@@ -51,9 +82,8 @@ export function createSuggestionHandler(deps: Dependencies) {
         return reply(429, "RATE_LIMITED", { "Retry-After": String(Math.ceil((resetAt - now) / 1000)) });
       }
       counts.set(client, count + 1);
-      await deps.send(apiKey, {
-        from: fromEmail,
-        to: recipientEmail,
+      await deps.send({
+        to: recipient,
         subject: category === "suggestion" ? "[FretLab] Suggestion d’amélioration" : "[FretLab] Message général",
         text: content,
         ...(replyAddress ? { replyTo: replyAddress } : {}),

@@ -1,15 +1,35 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import test from "node:test";
-import { createSuggestionHandler } from "./suggestions.ts";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createSuggestionHandler, sendSuggestion } from "./suggestions.ts";
 
 const origin = "https://fretlab.test";
-const config = { apiKey: "test-key", fromEmail: "site@example.test", recipientEmail: "team@example.test" };
+const recipientEmail = "team@example.test";
 const draft = { category: "suggestion", message: "Une nouvelle gamme\nMerci !" };
 const standardHeaders = { Origin: origin, "Content-Type": "application/json", "X-FretLab-Submission": "1" };
 
+test("the emitted Vercel JavaScript starts and handles a CORS preflight", async t => {
+  // Keep the emitted function next to installed packages for Node's ESM resolution.
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const output = await mkdtemp(join(root, "node_modules", ".fretlab-api-test-"));
+  t.after(() => rm(output, { recursive: true, force: true }));
+  await writeFile(join(output, "package.json"), '{"type":"module"}');
+  execFileSync(process.execPath, [
+    join(root, "node_modules/typescript/bin/tsc"), "--project", "api/tsconfig.json",
+    "--noEmit", "false", "--incremental", "false", "--rootDir", ".", "--outDir", output,
+  ], { cwd: root });
+  const { default: endpoint } = await import(pathToFileURL(join(output, "api/suggestions.js")).href);
+  const result = await endpoint.fetch(new Request(origin + "/api/suggestions", { method: "OPTIONS", headers: { Origin: origin } }));
+  assert.equal(result.status, 204);
+  assert.equal(result.headers.get("Access-Control-Allow-Origin"), origin);
+});
+
 function fixture(overrides = {}) {
   const mail = [];
-  const handle = createSuggestionHandler({ configuration: () => config, send: async (_, value) => { mail.push(value); }, ...overrides });
+  const handle = createSuggestionHandler({ recipient: () => recipientEmail, send: async value => { mail.push(value); }, ...overrides });
   const post = (body, headers = {}) => handle(new Request(origin + "/api/suggestions", {
     method: "POST", headers: { ...standardHeaders, ...headers }, body: typeof body === "string" ? body : JSON.stringify(body),
   }));
@@ -24,9 +44,48 @@ test("sends both categories to the server-configured address with an optional re
     assert.deepEqual(await response.json(), { code: "SENT" });
   }
   assert.deepEqual(mail, [
-    { from: config.fromEmail, to: config.recipientEmail, subject: "[FretLab] Suggestion d’amélioration", text: draft.message },
-    { from: config.fromEmail, to: config.recipientEmail, replyTo: "me@example.test", subject: "[FretLab] Message général", text: "Bonjour !" },
+    { to: recipientEmail, subject: "[FretLab] Suggestion d’amélioration", text: draft.message },
+    { to: recipientEmail, replyTo: "me@example.test", subject: "[FretLab] Message général", text: "Bonjour !" },
   ]);
+});
+
+test("the FormSubmit request identifies the production form and includes the user's email only when supplied", async () => {
+  for (const [success, replyTo] of [[true, undefined], ["true", "me@example.test"]]) {
+    let calls = 0;
+    await sendSuggestion({ to: recipientEmail, subject: "[FretLab] Test", text: "Bonjour !", replyTo }, async (url, options) => {
+      calls++;
+      assert.equal(url, "https://formsubmit.co/ajax/" + encodeURIComponent(recipientEmail));
+      assert.equal(options.method, "POST");
+      assert.equal(options.redirect, "error");
+      assert.ok(options.signal instanceof AbortSignal);
+      const headers = new Headers(options.headers);
+      assert.equal(headers.get("origin"), "https://fretlab.fr");
+      assert.equal(headers.get("referer"), "https://fretlab.fr/suggestions/");
+      assert.equal(headers.get("content-type"), "application/json");
+      assert.deepEqual(JSON.parse(options.body), {
+        _url: "https://fretlab.fr/suggestions/", _subject: "[FretLab] Test", message: "Bonjour !",
+        ...(replyTo ? { email: replyTo } : {}),
+      });
+      return Response.json({ success });
+    });
+    assert.equal(calls, 1);
+  }
+});
+
+test("provider failures, unexpected replies and timeouts never produce a success confirmation", async () => {
+  for (const response of [
+    Response.json({ success: true }, { status: 429 }),
+    Response.json({ success: "false" }), Response.json({ success: 1 }), Response.json({}), new Response("Confirmation required"),
+    new DOMException("Remote host timed out", "TimeoutError"),
+  ]) {
+    const fetcher = async () => {
+      if (response instanceof Error) throw response;
+      return response;
+    };
+    const result = await fixture({ send: mail => sendSuggestion(mail, fetcher) }).post(draft);
+    assert.equal(result.status, 502);
+    assert.deepEqual(await result.json(), { code: "SEND_FAILED" });
+  }
 });
 
 test("rejects malformed and oversized submissions before sending", async () => {
@@ -69,14 +128,14 @@ test("rate limits concurrent deliveries by client and reopens after the window",
 });
 
 test("configuration and transport failures expose neither addresses nor provider details", async () => {
-  for (const key of Object.keys(config)) {
-    const { post, mail } = fixture({ configuration: () => ({ ...config, [key]: undefined }) });
+  for (const invalid of [undefined, "", "team"]) {
+    const { post, mail } = fixture({ recipient: () => invalid });
     const res = await post(draft);
     assert.equal(res.status, 503);
     assert.deepEqual(await res.json(), { code: "SERVER_CONFIGURATION_ERROR" });
     assert.equal(mail.length, 0);
   }
-  const res = await fixture({ send: async () => { throw new Error(config.recipientEmail); } }).post(draft);
+  const res = await fixture({ send: async () => { throw new Error(recipientEmail); } }).post(draft);
   assert.equal(res.status, 502);
   assert.deepEqual(await res.json(), { code: "SEND_FAILED" });
 });

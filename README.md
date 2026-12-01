@@ -44,6 +44,17 @@ pnpm start
 
 Les routes sont prérendues ; les interfaces interactives des outils et le menu mobile sont des composants clients. Pas de base de données, compte ou appel LLM. L'envoi des contributions audio utilise une fonction serveur dédiée (voir [le guide](docs/backing-track-submissions.md)). Les illustrations SVG et CSS sont locales, sans dépendance graphique. L’accordeur traite le microphone uniquement en mémoire dans le navigateur, sans transmission ni enregistrement.
 
+## Suggestions et messages
+
+La page `/suggestions/` transmet les messages à la fonction Vercel `/api/suggestions`.
+Renseigner l’adresse de réception dans la variable serveur `SUGGESTIONS_RECIPIENT_EMAIL` de l’environnement Production, puis redéployer.
+La fonction contacte FormSubmit depuis le serveur et identifie le formulaire par son URL permanente `https://fretlab.fr/suggestions/`.
+Au premier envoi, ouvrir le courriel d’activation dans la boîte destinataire et confirmer ce formulaire. Un changement de destinataire nécessite une nouvelle activation. [Aide FormSubmit](https://formsubmit.co/help)
+
+Pour tester le parcours en local, servir l’export avec `node scripts/serve-static.mjs --with-api`.
+Quand le destinataire est configuré, un envoi depuis cet aperçu utilise également FormSubmit.
+Les tests automatisés simulent ce service.
+
 ## Entraînement de l’oreille
 
 `/outils/oreille` mélange 24 accords courants de trois ou quatre notes : triades,
