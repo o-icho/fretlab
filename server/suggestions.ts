@@ -14,26 +14,44 @@ interface Suggestion {
 }
 
 export async function sendSuggestion(suggestion: Suggestion, fetcher: typeof fetch = fetch) {
-  const response = await fetcher(`https://formsubmit.co/ajax/${encodeURIComponent(suggestion.to)}`, {
-    method: "POST",
-    headers: {
-      "Accept": "application/json",
-      "Content-Type": "application/json",
-      "Origin": formPage.origin,
-      "Referer": formPage.href,
-    },
-    redirect: "error",
-    signal: AbortSignal.timeout(8_000),
-    body: JSON.stringify({
-      _url: formPage.href,
-      _subject: suggestion.subject,
-      message: suggestion.text,
-      ...(suggestion.replyTo ? { email: suggestion.replyTo } : {}),
-    }),
-  });
-  if (!response.ok) throw new Error("Form submission failed");
-  const result = await response.json();
-  if (result?.success !== true && result?.success !== "true") throw new Error("Form submission failed");
+  const deadline = AbortSignal.timeout(50_000);
+  // Match the activated FormSubmit path while escaping slashes and other URL delimiters.
+  const recipientPath = encodeURIComponent(suggestion.to).replace("%40", "@");
+  let stage = "connection";
+  let providerStatus: number | undefined;
+  try {
+    const response = await fetcher(`https://formsubmit.co/ajax/${recipientPath}`, {
+      method: "POST",
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "Origin": formPage.origin,
+        "Referer": formPage.href,
+      },
+      redirect: "error",
+      signal: deadline,
+      body: JSON.stringify({
+        _url: formPage.href,
+        _subject: suggestion.subject,
+        message: suggestion.text,
+        ...(suggestion.replyTo ? { email: suggestion.replyTo } : {}),
+      }),
+    });
+    stage = "response";
+    providerStatus = response.status;
+    if (!response.ok) throw new Error("Form submission failed");
+    const result = await response.json();
+    if (result?.success !== true && result?.success !== "true") {
+      stage = "declined";
+      throw new Error("Form submission failed");
+    }
+  } catch (error) {
+    // The provider can echo private form fields in its error messages.
+    console.warn("FormSubmit delivery unconfirmed", { stage, providerStatus, timedOut: deadline.aborted });
+    // Reading the body can throw a generic AbortError after the deadline expires.
+    deadline.throwIfAborted();
+    throw error;
+  }
 }
 
 interface Dependencies {
@@ -90,7 +108,9 @@ export function createSuggestionHandler(deps: Dependencies) {
       });
       return reply(200, "SENT");
     } catch (error) {
-      return error instanceof InvalidSubmission ? reply(error.status, "INVALID_SUBMISSION") : reply(502, "SEND_FAILED");
+      if (error instanceof InvalidSubmission) return reply(error.status, "INVALID_SUBMISSION");
+      if (error instanceof Error && error.name === "TimeoutError") return reply(504, "DELIVERY_UNCONFIRMED");
+      return reply(502, "SEND_FAILED");
     }
   });
 }

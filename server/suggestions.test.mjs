@@ -54,7 +54,7 @@ test("the FormSubmit request identifies the production form and includes the use
     let calls = 0;
     await sendSuggestion({ to: recipientEmail, subject: "[FretLab] Test", text: "Bonjour !", replyTo }, async (url, options) => {
       calls++;
-      assert.equal(url, "https://formsubmit.co/ajax/" + encodeURIComponent(recipientEmail));
+      assert.equal(url, "https://formsubmit.co/ajax/" + recipientEmail);
       assert.equal(options.method, "POST");
       assert.equal(options.redirect, "error");
       assert.ok(options.signal instanceof AbortSignal);
@@ -72,21 +72,47 @@ test("the FormSubmit request identifies the production form and includes the use
   }
 });
 
-test("provider failures, unexpected replies and timeouts never produce a success confirmation", async () => {
+test("provider failures and unexpected replies never produce a success confirmation", async () => {
   for (const response of [
     Response.json({ success: true }, { status: 429 }),
     Response.json({ success: "false" }), Response.json({ success: 1 }), Response.json({}), new Response("Confirmation required"),
-    new DOMException("Remote host timed out", "TimeoutError"),
   ]) {
-    const fetcher = async () => {
-      if (response instanceof Error) throw response;
-      return response;
-    };
+    const fetcher = async () => response;
     const result = await fixture({ send: mail => sendSuggestion(mail, fetcher) }).post(draft);
     assert.equal(result.status, 502);
     assert.deepEqual(await result.json(), { code: "SEND_FAILED" });
   }
 });
+
+for (const stage of ["headers", "body"]) {
+  test(`delivery is unconfirmed if the provider times out while waiting for the ${stage}`, async t => {
+    const controller = new AbortController();
+    t.mock.method(AbortSignal, "timeout", milliseconds => {
+      assert.equal(milliseconds, 50_000);
+      return controller.signal;
+    });
+    const expire = () => controller.abort(new DOMException("Deadline expired", "TimeoutError"));
+    let attempts = 0;
+    const fetcher = async (_url, { signal }) => {
+      attempts++;
+      assert.equal(signal, controller.signal);
+      if (stage === "headers") {
+        expire();
+        signal.throwIfAborted();
+      }
+      return new Response(new ReadableStream({
+        pull(stream) {
+          expire();
+          stream.error(new DOMException("Body interrupted", "AbortError"));
+        },
+      }, { highWaterMark: 0 }));
+    };
+    const response = await fixture({ send: mail => sendSuggestion(mail, fetcher) }).post(draft);
+    assert.equal(response.status, 504);
+    assert.deepEqual(await response.json(), { code: "DELIVERY_UNCONFIRMED" });
+    assert.equal(attempts, 1);
+  });
+}
 
 test("rejects malformed and oversized submissions before sending", async () => {
   const { mail, post } = fixture();

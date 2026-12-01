@@ -10,7 +10,10 @@ const categoryLabels = {
   message: "Message général",
 };
 
+const unconfirmedMessage = "La confirmation d’envoi tarde à arriver. Votre message est peut-être déjà parti.";
+
 function submissionError(status: number) {
+  if (status === 504) return unconfirmedMessage;
   if (status === 429) return "Trop de tentatives d’envoi. Réessayez dans quelques minutes.";
   if (status === 400 || status === 413) return "Vérifiez le contenu du message et l’adresse e-mail renseignée.";
   return "Le service d’envoi est temporairement indisponible. Vous pourrez réessayer avec ce message.";
@@ -42,7 +45,8 @@ export function SuggestionForm({ endpoint }: { endpoint: string }) {
     const controller = new AbortController();
     pending.current = controller;
     setStatus("sending");
-    const timeout = window.setTimeout(() => controller.abort(), 30_000);
+    // Let the server report the outcome before the browser stops waiting.
+    const timeout = window.setTimeout(() => controller.abort(), 65_000);
     try {
       const response = await fetch(endpoint, {
         method: "POST",
@@ -61,7 +65,7 @@ export function SuggestionForm({ endpoint }: { endpoint: string }) {
       }
     } catch {
       if (pending.current !== controller) return;
-      setError("L’envoi n’a pas pu être confirmé. Vérifiez votre connexion avant de réessayer.");
+      setError(controller.signal.aborted ? unconfirmedMessage : "L’envoi n’a pas pu être confirmé. Vérifiez votre connexion avant de réessayer.");
       setStatus("error");
     } finally {
       window.clearTimeout(timeout);
