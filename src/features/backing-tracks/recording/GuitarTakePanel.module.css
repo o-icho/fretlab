@@ -1,0 +1,37 @@
+.panel {
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+
+.panel h3, .mix h4 { margin: 0; color: var(--text); }
+.panel h3 { font-size: 1.25rem; }
+.mix h4 { font-size: 1rem; }
+.hint, .status, .error { margin: 8px 0 0; font-size: .875rem; line-height: 1.55; }
+.hint, .status { color: var(--muted); }
+.status:empty { margin: 0; }
+.error { color: var(--text); }
+
+.inputRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.actionRow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.panel .record { display: inline-flex; align-items: center; gap: 9px; font-weight: 650; }
+.recordMark, .stopMark { width: .72em; height: .72em; background: var(--accent); }
+.recordMark { border-radius: 50%; }
+.stopMark { border-radius: 2px; }
+.timer { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.mix { display: grid; justify-items: start; gap: 10px; margin-top: 18px; }
+.mix audio { display: block; width: 100%; max-width: 100%; }
+.mix .hint { margin: 0; }
+
+@media (max-width: 540px) {
+  .inputRow { grid-template-columns: 1fr; }
+  .inputRow > button { justify-self: start; }
+}

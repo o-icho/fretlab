@@ -1,6 +1,11 @@
 import { mediaTimeMs, getBackingLogicalTimeMs, validAudioUrl, type BackingTrack, type TrackMode } from "../../domain/music/backingTracks.ts";
+
+export const MIN_PLAYBACK_RATE = 0.25;
+export const MAX_PLAYBACK_RATE = 2;
+
 export interface MediaPort {
   currentTime: number; duration: number; volume: number; paused: boolean; readyState: number;
+  playbackRate: number; defaultPlaybackRate: number; preservesPitch: boolean;
   readonly ended?: boolean;
   play(): Promise<void>; pause(): void;
 }
@@ -14,14 +19,30 @@ export class TrackTransport {
   private disposed = false;
   private track: BackingTrack;
   private sources: Record<TrackMode, MediaPort>;
-  constructor(track: BackingTrack, backing: MediaPort, example: MediaPort) { this.track = track; this.sources = { BACKING: backing, EXAMPLE: example }; this.volume(backing.volume); }
+  constructor(track: BackingTrack, backing: MediaPort, example: MediaPort) {
+    this.track = track;
+    this.sources = { BACKING: backing, EXAMPLE: example };
+    this.volume(backing.volume);
+    this.setPlaybackRate(1);
+  }
   get active() { return this.sources[this.mode]; }
+  get playbackRate() { return this.active.playbackRate; }
   get logicalTimeMs() { return getBackingLogicalTimeMs(this.active.currentTime, this.mode, this.track.audio.exampleOffsetMs); }
   get timeMs() { return Math.max(0, Math.min(this.track.durationMs, this.logicalTimeMs)); }
   get exampleAvailable() { return validAudioUrl(this.track.audio.exampleUrl) && !this.exampleFailed; }
   get playing() { return !this.active.paused && !this.active.ended; }
   get ready() { return this.active.readyState >= 1 && !this.backingFailed; }
   volume(value: number) { for (const audio of Object.values(this.sources)) audio.volume = Math.max(0, Math.min(1, value)); }
+  setPlaybackRate(value: number) {
+    if (!Number.isFinite(value)) return;
+    const rate = Math.max(MIN_PLAYBACK_RATE, Math.min(MAX_PLAYBACK_RATE, value));
+    for (const audio of Object.values(this.sources)) {
+      audio.preservesPitch = true;
+      // Loading a media source restores its default playback rate.
+      audio.defaultPlaybackRate = rate;
+      audio.playbackRate = rate;
+    }
+  }
   pause() { this.generation++; for (const audio of Object.values(this.sources)) audio.pause(); }
   async play() {
     if (this.disposed || !this.ready) return;

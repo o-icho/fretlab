@@ -11,7 +11,12 @@ import { TrackTransport } from "./TrackTransport.ts";
 import { LocalTrackRepository } from "./TrackRepository.ts";
 const fixture = () => ({ id: "test", slug: "test", title: "Test", key: "A", bpm: 120, durationMs: 10000, audio: { backingUrl: "/audio/test.wav", exampleUrl: "/audio/example.wav", exampleOffsetMs: 500 }, chordTimeline: [{ symbol: "A7", startMs: 0, endMs: 2000 }, { symbol: "D7", startMs: 3000, endMs: 6000 }, { symbol: "E7", startMs: 6000, endMs: 10000 }] });
 const contentFixture = () => { const { audio, ...track } = fixture(); return { ...track, exampleOffsetMs: audio.exampleOffsetMs }; };
-const media = () => ({ currentTime: 0, duration: 11, volume: 1, paused: true, readyState: 1, async play() { this.paused = false; }, pause() { this.paused = true; } });
+const media = () => ({
+  currentTime: 0, duration: 11, volume: 1, paused: true, readyState: 1,
+  playbackRate: 1, defaultPlaybackRate: 1, preservesPitch: false,
+  async play() { this.paused = false; },
+  pause() { this.paused = true; },
+});
 
 test("tonalités françaises des fiches : mode, orthographe et valeurs éditoriales préservés", () => {
   for (const [key, label] of [
@@ -82,6 +87,52 @@ test("timeline : premier, dernier, frontière, trou et fin", () => {
 test("seek avant/arrière et accords synchronisés", () => {
   const track = fixture(), player = new TrackTransport(track, media(), media());
   for (const [time, symbol] of [[7000, "E7"], [4000, "D7"], [500, "A7"]]) { player.seek(time); assert.equal(chordsAt(track.chordTimeline, player.timeMs).current.symbol, symbol); }
+});
+test("vitesse réglable avant le chargement des deux fichiers, avec conservation de la hauteur", () => {
+  const backing = { ...media(), readyState: 0 };
+  const example = { ...media(), readyState: 0 };
+  const player = new TrackTransport(fixture(), backing, example);
+  assert.equal(player.playbackRate, 1);
+  for (const [value, expected] of [[0.1, 0.25], [0.8, 0.8], [NaN, 0.8], [Infinity, 0.8], [3, 2], [1, 1]]) {
+    player.setPlaybackRate(value);
+    assert.equal(player.playbackRate, expected);
+    for (const source of [backing, example]) {
+      assert.equal(source.playbackRate, expected);
+      assert.equal(source.defaultPlaybackRate, expected);
+      assert.equal(source.preservesPitch, true);
+      assert.equal(source.paused, true);
+    }
+  }
+});
+test("changer de vitesse en lecture conserve la position, les accords et le décalage entre les versions", async t => {
+  const track = fixture(), backing = media(), example = media();
+  const player = new TrackTransport(track, backing, example);
+  player.seek(3250);
+  await player.play();
+  const play = t.mock.method(backing, "play"), pause = t.mock.method(backing, "pause");
+  player.setPlaybackRate(0.25);
+  assert.equal(play.mock.callCount(), 0);
+  assert.equal(pause.mock.callCount(), 0);
+  assert.equal(player.timeMs, 3250);
+  backing.currentTime += backing.playbackRate; // One second of listening.
+  await player.switchMode("EXAMPLE");
+  assert.equal(player.playing, true);
+  assert.equal(example.playbackRate, 0.25);
+  assert.equal(example.currentTime, 4); // 3.5 s of backing plus the 0.5 s example offset.
+  player.setPlaybackRate(2);
+  assert.equal(player.logicalTimeMs, 3500);
+  assert.equal(chordsAt(track.chordTimeline, player.logicalTimeMs).current.symbol, "D7");
+  example.currentTime += 1.25 * example.playbackRate;
+  assert.equal(player.timeMs, 6000);
+  assert.equal(chordsAt(track.chordTimeline, player.logicalTimeMs).current.symbol, "E7");
+  player.pause();
+  player.seek(1000);
+  assert.equal(example.currentTime, 1.5);
+  await player.switchMode("BACKING");
+  assert.equal(backing.currentTime, 1);
+  assert.equal(backing.playbackRate, 2);
+  assert.equal(player.playing, false);
+  assert.equal(chordsAt(track.chordTimeline, player.logicalTimeMs).current.symbol, "A7");
 });
 test("Backing → Exemple → Backing préserve temps, lecture et volume", async () => {
   const a = media(), b = media(), player = new TrackTransport(fixture(), a, b);

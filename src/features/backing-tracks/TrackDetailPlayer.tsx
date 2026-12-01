@@ -11,6 +11,6 @@ export function TrackDetailPlayer({ summary, localTrack, showTrackInfo = true }:
 }) {
   return <TrackDetail summary={summary} localTrack={localTrack}
     loading={<p role="status" className={showTrackInfo ? undefined : "sr-only"}>Chargement du lecteur…</p>}>
-    {track => <BackingTrackPlayer track={track} showTrackInfo={showTrackInfo} />}
+    {track => <BackingTrackPlayer key={track.id} track={track} showTrackInfo={showTrackInfo} />}
   </TrackDetail>;
 }

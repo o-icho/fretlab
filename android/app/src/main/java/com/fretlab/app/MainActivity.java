@@ -27,10 +27,11 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(MixDocumentsPlugin.class);
         super.onCreate(savedInstanceState);
         getBridge().getWebView().setWebViewClient(new StaticExportWebViewClient(getBridge()));
         // Preserve Capacitor dialogs and WebView behavior, but request RECORD_AUDIO only.
-        // This callback runs only when getUserMedia is invoked by the tuner button.
+        // The tuner and guitar recorder request audio only after a user action.
         getBridge().getWebView().setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
             @Override
             public void onPermissionRequest(PermissionRequest request) {

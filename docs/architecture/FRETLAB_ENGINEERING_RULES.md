@@ -126,8 +126,10 @@ Voir `docs/backing-track-submissions.md` pour configuration et recette.
 Conserver le scheduler fondé sur l’horloge AudioContext, la libération des
 ressources audio et les arrêts en arrière-plan. `NativeLifecycle` isole les
 événements Capacitor ; `useAudioPause` les rend disponibles aux outils audio.
-Ne pas disperser les conditions de plateforme. Le microphone est volontaire,
-traité localement, sans stockage ni transmission.
+Ne pas disperser les conditions de plateforme. L’accès au microphone est volontaire
+et le traitement reste local. L’accordeur utilise uniquement la mémoire. Dans le
+lecteur de backing tracks, l’utilisateur peut enregistrer une prise, la réécouter
+et sauvegarder le mix sur son appareil. Seule la sauvegarde crée un fichier persistant.
 
 Préserver la charte graphique, les zones tactiles, les safe areas et le clavier.
 Portrait prioritaire, paysage utilisable. Ne jamais transmettre une information
