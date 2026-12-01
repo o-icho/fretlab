@@ -2,13 +2,9 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { validEmail } from "@/features/backing-tracks/submission";
-import { SUGGESTION_CATEGORIES, SUGGESTION_MESSAGE_MAX_LENGTH } from "./contract";
+import { SUGGESTION_MESSAGE_MAX_LENGTH } from "./contract";
+import { postSuggestion, SUGGESTION_OPTIONS, SUGGESTIONS_PAGE_URL } from "./delivery";
 import styles from "./suggestions.module.css";
-
-const categoryLabels = {
-  suggestion: "Suggestion d’amélioration",
-  message: "Message général",
-};
 
 const unconfirmedMessage = "La confirmation d’envoi tarde à arriver. Votre message est peut-être déjà parti.";
 
@@ -19,7 +15,7 @@ function submissionError(status: number) {
   return "Le service d’envoi est temporairement indisponible. Vous pourrez réessayer avec ce message.";
 }
 
-export function SuggestionForm({ endpoint }: { endpoint: string }) {
+export function SuggestionForm({ action, ajaxUrl }: { action: string; ajaxUrl: string }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState("");
   const pending = useRef<AbortController | null>(null);
@@ -45,22 +41,16 @@ export function SuggestionForm({ endpoint }: { endpoint: string }) {
     const controller = new AbortController();
     pending.current = controller;
     setStatus("sending");
-    // Let the server report the outcome before the browser stops waiting.
+    // Let the mail service report the outcome before the browser stops waiting.
     const timeout = window.setTimeout(() => controller.abort(), 65_000);
     try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-FretLab-Submission": "1" },
-        body: JSON.stringify({ category: data.get("category"), message, email, website: data.get("website") }),
-        signal: controller.signal,
-      });
-      const result = await response.json().catch(() => null);
+      const { sent, status: responseStatus } = await postSuggestion(ajaxUrl, data, controller.signal);
       if (pending.current !== controller) return;
-      if (response.ok && result?.code === "SENT") {
+      if (sent) {
         form.reset();
         setStatus("sent");
       } else {
-        setError(submissionError(response.status));
+        setError(submissionError(responseStatus));
         setStatus("error");
       }
     } catch {
@@ -73,17 +63,18 @@ export function SuggestionForm({ endpoint }: { endpoint: string }) {
     }
   }
 
-  return <form className={styles.form} aria-label="Écrire à FretLab" method="post" action={endpoint}
+  return <form className={styles.form} aria-label="Écrire à FretLab" method="post" action={action}
     onSubmit={submit} onChange={() => { if (status === "sent" || status === "error") setStatus("idle"); }}>
+    <input type="hidden" name="_url" value={SUGGESTIONS_PAGE_URL} />
     <fieldset className={styles.fields} disabled={status === "sending"}>
       <legend className="sr-only">Écrire à FretLab</legend>
       <fieldset className={styles.categories}>
         <legend>Objet</legend>
         <div className={styles.options}>
-          {SUGGESTION_CATEGORIES.map(category =>
-            <label key={category}>
-              <input type="radio" name="category" value={category} defaultChecked={category === "suggestion"} />
-              {categoryLabels[category]}
+          {SUGGESTION_OPTIONS.map((option, index) =>
+            <label key={option.subject}>
+              <input type="radio" name="_subject" value={option.subject} defaultChecked={index === 0} />
+              {option.label}
             </label>
           )}
         </div>
@@ -101,12 +92,14 @@ export function SuggestionForm({ endpoint }: { endpoint: string }) {
         <p className={styles.hint} id="email-purpose">Pour que l’équipe puisse vous répondre.</p>
       </div>
       <div hidden aria-hidden="true">
-        <label>Site web<input name="website" tabIndex={-1} autoComplete="off" /></label>
+        <label>Site web<input name="_honey" tabIndex={-1} autoComplete="off" /></label>
       </div>
-      <button type="submit" className="button button-primary">{status === "sending" ? "Envoi en cours…" : "Envoyer le message"}</button>
+      <div>
+        <button type="submit" className="button button-primary">{status === "sending" ? "Envoi en cours…" : "Envoyer le message"}</button>
+        <p className={styles.deliveryNote}>Votre message est transmis à FretLab via FormSubmit.</p>
+      </div>
     </fieldset>
     <p role="status" className={styles.status}>{status === "sent" ? "Merci, votre message a été envoyé à l’équipe FretLab." : ""}</p>
     {status === "error" && <p className={styles.error} role="alert">{error}</p>}
-    <noscript><p>Activez JavaScript pour envoyer votre message.</p></noscript>
   </form>;
 }

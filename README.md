@@ -46,14 +46,12 @@ Les routes sont prérendues ; les interfaces interactives des outils et le menu 
 
 ## Suggestions et messages
 
-La page `/suggestions/` transmet les messages à la fonction Vercel `/api/suggestions`.
-Renseigner l’adresse de réception dans la variable serveur `SUGGESTIONS_RECIPIENT_EMAIL` de l’environnement Production, puis redéployer.
-La fonction contacte FormSubmit depuis le serveur et identifie le formulaire par son URL permanente `https://fretlab.fr/suggestions/`.
-Au premier envoi, ouvrir le courriel d’activation dans la boîte destinataire et confirmer ce formulaire. Un changement de destinataire nécessite une nouvelle activation. [Aide FormSubmit](https://formsubmit.co/help)
+La page `/suggestions/` envoie les messages directement à FormSubmit, sur le Web comme sur Android.
+L’action publique avec identifiant opaque fournie après activation est configurée dans `config/suggestions.json`.
+Un envoi depuis l’aperçu local utilise aussi cette destination. Les tests simulent les réponses du service.
+Pour changer de destinataire, activer le formulaire avec la nouvelle boîte, remplacer l’action publique, puis reconstruire l’export. [Aide FormSubmit](https://formsubmit.co/help)
 
-Pour tester le parcours en local, servir l’export avec `node scripts/serve-static.mjs --with-api`.
-Quand le destinataire est configuré, un envoi depuis cet aperçu utilise également FormSubmit.
-Les tests automatisés simulent ce service.
+Les anciennes versions utilisent encore la fonction Vercel `/api/suggestions`, qui lit la variable serveur `SUGGESTIONS_RECIPIENT_EMAIL`.
 
 ## Entraînement de l’oreille
 

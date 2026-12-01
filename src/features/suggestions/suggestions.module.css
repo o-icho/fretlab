@@ -35,7 +35,8 @@
   line-height: 1.5;
 }
 .field textarea { resize: vertical; min-height: 6rem; }
-.fields > button { justify-self: start; cursor: pointer; font-size: .9rem; }
+.fields button { cursor: pointer; font-size: .9rem; }
+.deliveryNote { margin-top: .6rem; color: var(--muted); font-size: .84rem; }
 .fields:disabled { opacity: .7; }
 .fields:disabled button { cursor: progress; }
 .status:not(:empty), .error { margin-top: 1rem; }
