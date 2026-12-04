@@ -14,10 +14,14 @@ le preset Next.js, qui attendrait une API Next incompatible avec cet export.
 Les headers existants, notamment CSP Report-Only, sont conservés.
 Vérifier les éventuels overrides du dashboard avant le prochain déploiement.
 
-La fonction embarque seulement le JSON de configuration et les `Track_*.json`
-versionnés via `functions.includeFiles`. Les titres et identifiants viennent
-de ces données validées, jamais de champs libres envoyés par le client.
-Elle ne dépend ni du scanner en cours de build ni de fichiers MP3 embarqués.
+La fonction lit le seul `Track_<id>.json` du morceau demandé après validation
+de son identifiant. Elle en tire le titre de référence pour le courriel.
+`functions.includeFiles` ajoute les JSON de configuration et de morceaux.
+Vercel peut également inclure les fichiers détectés lors de son analyse des
+lectures sur disque. Pour éviter de recopier toute la bibliothèque audio,
+`excludeFiles` exclut explicitement les MP3 de cette fonction. Les fichiers
+statiques et les pièces jointes reçues par le formulaire restent disponibles.
+Après publication, vérifier la taille de `/api/submit-example` dans Resources.
 Resend reste une dépendance exclusivement serveur, hors du bundle Android.
 
 ## Configuration manuelle obligatoire

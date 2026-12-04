@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { matchesGlob } from "node:path";
+import { submissionTrack } from "./submission-track.ts";
 import { createSubmissionHandler, matchesAudioSignature } from "./example-submission.ts";
 import { MAX_EXAMPLE_BYTES, submissionEndpoint } from "../src/features/backing-tracks/submission.ts";
 
@@ -8,7 +11,7 @@ const track = { id: "blues", slug: "blues", title: "Blues", bpm: 100, key: "C", 
 const bytes = Buffer.from("ID3\0\0\0\0\0\0\0audio fixture");
 function fixture(overrides = {}) {
   const sent = [];
-  const deps = { enabled: true, configuration: async () => ({ recipientEmail: "review@example.test", apiKey: "test-only", fromEmail: "sender@example.test" }), tracks: async () => [track], send: async (key, mail) => { sent.push({ key, mail }); }, ...overrides };
+  const deps = { enabled: true, configuration: async () => ({ recipientEmail: "review@example.test", apiKey: "test-only", fromEmail: "sender@example.test" }), track: async slug => slug === track.slug ? track : undefined, send: async (key, mail) => { sent.push({ key, mail }); }, ...overrides };
   return { sent, handler: createSubmissionHandler(deps) };
 }
 function request(changes = {}, file = new File([bytes], "solo.mp3"), requestOptions = {}) {
@@ -32,6 +35,25 @@ test("optional fields can be empty; unknown track cannot send", async () => {
   const { handler, sent } = fixture();
   assert.equal((await handler(request({ pseudo: "", email: "", comment: "" }))).status, 200);
   assert.equal(sent[0].mail.replyTo, undefined);
+  assert.equal((await handler(request({ slug: "not-published" }))).status, 404);
+  assert.equal(sent.length, 1);
+});
+test("the function keeps track metadata, excludes audio and accepts a user MP3 for a published track", async () => {
+  const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+  const { includeFiles, excludeFiles } = config.functions["api/submit-example.ts"];
+  const slug = "psychedelic-slow-burn";
+  const folder = `public/backing-tracks/${slug}`;
+  for (const file of ["config/backing-tracks.json", `${folder}/Track_${slug}.json`]) {
+    assert.ok(matchesGlob(file, includeFiles));
+    assert.ok(!matchesGlob(file, excludeFiles));
+  }
+  for (const prefix of ["Backingtrack", "Example"]) {
+    assert.ok(matchesGlob(`${folder}/${prefix}_${slug}.mp3`, excludeFiles));
+  }
+  const { handler, sent } = fixture({ track: submissionTrack });
+  assert.equal((await handler(request({ slug }))).status, 200);
+  assert.match(sent[0].mail.subject, /Psychedelic Slow Burn/);
+  assert.deepEqual(Buffer.from(sent[0].mail.attachments[0].content, "base64"), bytes);
   assert.equal((await handler(request({ slug: "not-published" }))).status, 404);
   assert.equal(sent.length, 1);
 });

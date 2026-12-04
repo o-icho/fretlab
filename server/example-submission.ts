@@ -13,7 +13,7 @@ export interface SubmissionMail {
 }
 interface Dependencies {
   configuration(): Promise<{ recipientEmail: unknown; apiKey: string | undefined; fromEmail: string | undefined }>;
-  tracks(): Promise<BackingTrackSummary[]>;
+  track(slug: string): Promise<BackingTrackSummary | undefined>;
   send(apiKey: string, mail: SubmissionMail): Promise<void>;
   enabled: boolean;
 }
@@ -52,7 +52,7 @@ export function createSubmissionHandler(deps: Dependencies) {
       const slug = field(form, "slug", 120);
       const pseudo = field(form, "pseudo", 80), email = field(form, "email", 254), comment = field(form, "comment", 2000);
       if (email && !validEmail(email)) throw new InvalidSubmission();
-      const track = (await deps.tracks()).find(track => track.slug === slug);
+      const track = await deps.track(slug);
       if (!track) return reply(404, "TRACK_NOT_FOUND");
       const files = form.getAll("audio");
       const file = files[0];
