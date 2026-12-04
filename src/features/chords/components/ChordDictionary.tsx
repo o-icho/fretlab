@@ -113,7 +113,7 @@ export function ChordDictionary() {
                   →
                 </button>
               </div>
-              <ChordPlayback notes={notes.map((note) => note.midi)} />
+              <ChordPlayback notes={notes} />
             </div>
             <aside className={styles.guide}>
               <p className="eyebrow">À VOUS DE JOUER</p>

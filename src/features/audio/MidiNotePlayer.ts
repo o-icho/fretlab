@@ -1,58 +1,100 @@
-import { targetFrequency } from "../../domain/music/midi.ts";
 import { AUDIO_START_DELAY } from "./AudioScheduler.ts";
+import { loadSteelSample, steelSample, type GuitarNote } from "./steelGuitar.ts";
 
-/** A short finite phrase is scheduled entirely on the audio clock; no timer/loop required. */
+export type { GuitarNote } from "./steelGuitar.ts";
+
+/** Load the entire phrase before scheduling it against one audio clock. */
 export class MidiNotePlayer {
   private context: AudioContext | null = null;
-  private voices = new Map<OscillatorNode, GainNode>();
+  private voices = new Map<AudioBufferSourceNode, { gain: GainNode; start: number }>();
   private generation = 0;
   private disposed = false;
   private readonly noteStarts: (count: number, together: boolean) => number[];
+  private readonly articulation: "ring" | "separate";
 
-  constructor(noteStarts: (count: number, together: boolean) => number[]) {
+  constructor(noteStarts: (count: number, together: boolean) => number[], articulation: "ring" | "separate" = "ring") {
     this.noteStarts = noteStarts;
+    this.articulation = articulation;
   }
 
   stop() {
     this.generation++;
-    for (const [oscillator, gain] of this.voices) {
-      oscillator.onended = null;
-      oscillator.stop(); oscillator.disconnect(); gain.disconnect();
+    const now = this.context?.currentTime ?? 0;
+    for (const [source, { gain, start }] of this.voices) {
+      if (this.disposed || start >= now) {
+        source.onended = null;
+        source.stop();
+        source.disconnect();
+        gain.disconnect();
+        continue;
+      }
+      // A short release avoids a click when moving quickly across the fretboard.
+      const level = gain.gain.value;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(level, now);
+      gain.gain.linearRampToValueAtTime(0, now + .012);
+      source.stop(now + .012);
     }
     this.voices.clear();
   }
-  async play(notes: readonly number[], together: boolean, volume: number, onEnd: () => void) {
+
+  async play(notes: readonly (number | GuitarNote)[], together: boolean, volume: number, onEnd: () => void) {
     this.stop();
     if (this.disposed) return;
+    if (!notes.length) { onEnd(); return; }
     const starts = this.noteStarts(notes.length, together);
     const token = this.generation;
     const context = this.context ??= new AudioContext();
-    if (context.state !== "running") await context.resume();
-    if (this.disposed || token !== this.generation) return;
-    const start = context.currentTime + AUDIO_START_DELAY;
     try {
-      notes.forEach((midi, index) => {
-        const oscillator = context.createOscillator(), gain = context.createGain();
-        const time = start + starts[index], duration = together ? 1.25 : 0.55;
-        const level = Math.min(1, Math.max(0, volume)) * 0.18 / (together ? notes.length : 1);
-        oscillator.type = "triangle";
-        oscillator.frequency.value = targetFrequency(midi);
-        gain.gain.setValueAtTime(0, time);
-        gain.gain.linearRampToValueAtTime(level, time + 0.015);
-        if (level > 0) gain.gain.exponentialRampToValueAtTime(level * 0.25, time + duration - 0.08);
+      if (context.state !== "running") await context.resume();
+      if (token !== this.generation) return;
+      const samples = await Promise.all(notes.map(async note => {
+        const { url, rate } = steelSample(note);
+        return { buffer: await loadSteelSample(context, url), rate };
+      }));
+      if (token !== this.generation) return;
+      const start = context.currentTime + AUDIO_START_DELAY;
+      const separate = this.articulation === "separate" && !together;
+      // Identical simultaneous samples (the ear test's unison) add in phase.
+      const unison = together && samples.every(s => s.buffer === samples[0].buffer && s.rate === samples[0].rate);
+      const divisor = separate ? 1 : unison ? notes.length : Math.sqrt(notes.length);
+      const level = Math.min(1, Math.max(0, volume)) / divisor;
+      samples.forEach(({ buffer, rate }, index) => {
+        const source = context.createBufferSource(), gain = context.createGain();
+        source.buffer = buffer;
+        source.playbackRate.value = rate;
+        const time = start + starts[index];
+        // Keep successive ear-test notes distinct. Let strums and arpeggios resonate.
+        const next = starts[index + 1];
+        const sustain = separate ? (next === undefined ? 1.6 : next - starts[index] - .035) : 3.2;
+        const duration = Math.min(sustain, buffer.duration / rate);
+        const release = Math.min(duration * .3, .42);
+        gain.gain.setValueAtTime(level, time);
+        gain.gain.setValueAtTime(level, time + duration - release);
         gain.gain.linearRampToValueAtTime(0, time + duration);
-        oscillator.connect(gain); gain.connect(context.destination);
-        this.voices.set(oscillator, gain);
-        oscillator.onended = () => {
-          oscillator.disconnect(); gain.disconnect(); this.voices.delete(oscillator);
+        source.connect(gain);
+        gain.connect(context.destination);
+        this.voices.set(source, { gain, start: time });
+        source.onended = () => {
+          source.disconnect();
+          gain.disconnect();
+          this.voices.delete(source);
           if (token === this.generation && this.voices.size === 0) onEnd();
         };
-        oscillator.start(time); oscillator.stop(time + duration);
+        source.start(time);
+        source.stop(time + duration);
       });
-    } catch (error) { this.stop(); throw error; }
+    } catch (error) {
+      // An old load must never stop or report an error over a more recent note.
+      if (token !== this.generation) return;
+      this.stop();
+      throw error;
+    }
   }
+
   dispose() {
-    this.disposed = true; this.stop();
+    this.disposed = true;
+    this.stop();
     if (this.context) void this.context.close().catch(() => {});
     this.context = null;
   }

@@ -7,7 +7,7 @@ import { SCALE_DEFINITIONS, generateScale } from "@/domain/music/scales";
 import { TUNINGS, tuningNotes } from "@/domain/music/tuning";
 import { mapScaleToFretboard } from "@/domain/music/fretboard";
 import { Fretboard } from "@/components/music/Fretboard";
-import { MidiNotePlayer } from "@/features/audio/MidiNotePlayer";
+import { MidiNotePlayer, type GuitarNote } from "@/features/audio/MidiNotePlayer";
 import { useAudioPause } from "@/features/audio/useAudioPause";
 import { Icon } from "@/components/Icon";
 import { FullscreenButton } from "@/components/FullscreenButton";
@@ -31,22 +31,33 @@ export function ScaleVisualizer() {
   const title = `${scale.root.name} · ${scale.definition.name.toLocaleLowerCase("fr")}`;
   const [shareStatus, setShareStatus] = useState<"idle" | "copied" | "error">("idle");
   const player = useRef<MidiNotePlayer | null>(null);
-  const playingMidi = useRef<number | null>(null);
+  const playingNote = useRef<GuitarNote | null>(null);
   const [audioError, setAudioError] = useState(false);
-  useAudioPause(useCallback(() => player.current?.stop(), []));
+  const stop = useCallback(() => {
+    playingNote.current = null;
+    player.current?.stop();
+  }, []);
+  useAudioPause(stop);
   useEffect(() => () => {
+    playingNote.current = null;
     player.current?.dispose();
     player.current = null;
   }, []);
 
-  async function playNote(midi: number) {
+  async function playNote({ midi, stringIndex }: GuitarNote) {
     const audio = player.current ??= new MidiNotePlayer(() => [0]);
+    const note = { midi, stringIndex };
+    playingNote.current = note;
     setAudioError(false);
     try {
-      playingMidi.current = midi;
-      await audio.play([midi], false, 1, () => { playingMidi.current = null; });
+      await audio.play([note], false, 1, () => {
+        if (playingNote.current === note) playingNote.current = null;
+      });
     } catch {
-      if (player.current === audio) setAudioError(true);
+      if (playingNote.current === note) {
+        playingNote.current = null;
+        setAudioError(true);
+      }
     }
   }
 
@@ -57,6 +68,7 @@ export function ScaleVisualizer() {
   }, [shareStatus]);
 
   function update(changes: Partial<ScaleSettings>) {
+    if (changes.root || changes.scale || changes.tuning) stop();
     const params = scaleSearchParams({ ...settings, ...changes }, searchParams.toString());
     // Next's native History API integration updates useSearchParams without fetching a route.
     window.history.replaceState(null, "", `${window.location.pathname}?${params}${window.location.hash}`);
@@ -66,10 +78,7 @@ export function ScaleVisualizer() {
   function toggleNote(semitones: number, pitchClass: number) {
     const { hidden } = parseScaleSettings(new URLSearchParams(window.location.search));
     const show = hidden.includes(semitones);
-    if (!show && playingMidi.current !== null && playingMidi.current % 12 === pitchClass) {
-      player.current?.stop();
-      playingMidi.current = null;
-    }
+    if (!show && playingNote.current && playingNote.current.midi % 12 === pitchClass) stop();
     update({ hidden: show ? hidden.filter((offset) => offset !== semitones) : [...hidden, semitones] });
   }
 

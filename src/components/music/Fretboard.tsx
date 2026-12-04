@@ -20,7 +20,7 @@ export function Fretboard({ tuning, range, markers, title, onPlay, immersive = f
   range: FretRange;
   markers: readonly FretboardMarker[];
   title: string;
-  onPlay: (midi: number) => void;
+  onPlay: (marker: FretboardMarker) => void;
   immersive?: boolean;
 }) {
   const id = useId();
@@ -99,7 +99,7 @@ export function Fretboard({ tuning, range, markers, title, onPlay, immersive = f
                 fill={marker.isRoot ? "var(--bg)" : "var(--text)"} fontSize={noteFontSize} fontWeight={750}>{marker.label}</text>
               <foreignObject x={x(marker.fret) - targetWidth / 2} y={y(marker.stringIndex) - 21} width={targetWidth} height={42}>
                 <button type="button" className={styles.playNote} title={marker.description}
-                  aria-label={`Jouer · ${marker.description}`} onClick={() => onPlay(marker.midi)} />
+                  aria-label={`Jouer · ${marker.description}`} onClick={() => onPlay(marker)} />
               </foreignObject>
             </g>
           ))}

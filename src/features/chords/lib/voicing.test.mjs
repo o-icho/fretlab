@@ -21,6 +21,13 @@ test("muted strings are skipped and pitches follow the diagram even when they cr
   assert.deepEqual(playedNotes(add9, crossed).map((n) => n.midi), [48, 52, 50, 55, 67, 64]);
 });
 
+test("les cordes gardent leur indice après une corde muette et sur deux mi à l’unisson", () => {
+  const chord = searchChord("Calt");
+  const position = chord.positions.find(p => p.frets.join() === "-1,3,4,5,5,0");
+  const notes = playedNotes(chord, position);
+  assert.deepEqual(notes.map(n => [n.stringIndex, n.midi]), [[1, 48], [2, 54], [3, 60], [4, 64], [5, 64]]);
+});
+
 test("the names match the requested chord spelling and its altered extensions", () => {
   for (const [symbol, required] of [["Db", ["Db", "F", "Ab"]], ["C#", ["C#", "E#", "G#"]], ["C7#9", ["Bb", "D#"]], ["C9#11", ["F#"]]]) {
     const chord = searchChord(symbol);

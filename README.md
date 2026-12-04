@@ -53,6 +53,20 @@ Pour changer de destinataire, activer le formulaire avec la nouvelle boîte, rem
 
 Les anciennes versions utilisent encore la fonction Vercel `/api/suggestions`, qui lit la variable serveur `SUGGESTIONS_RECIPIENT_EMAIL`.
 
+## Son de guitare folk
+
+Le manche, le dictionnaire et le test d’oreille partagent le lecteur Web Audio
+`MidiNotePlayer`. Les 125 enregistrements proviennent de
+[Meta Steel Guitar](https://github.com/facebookincubator/Meta-open-sound/releases/tag/meta-steel-guitar-v1.0.0)
+sous licence CC0. Ils sont chargés à la demande depuis `public/audio/steel-guitar`.
+Le script Python facultatif `tools/prepare-steel-guitar.py` permet de les
+reproduire depuis l’archive WAV. Le build utilise directement les MP3 fournis.
+
+Le manche et le dictionnaire conservent le timbre de chaque corde. Pour les
+hauteurs absentes de la banque, le lecteur transpose la prise la plus proche
+sur la même corde. Le dictionnaire décale les cordes de 12 ms pour simuler
+le médiator. Les notes simultanées du test d’oreille restent synchrones.
+
 ## Entraînement de l’oreille
 
 `/outils/oreille` mélange 24 accords courants de trois ou quatre notes : triades,
@@ -71,9 +85,9 @@ enharmoniques sans double pondération ; l’unisson n’a pas de direction.
 `src/domain/music/earTraining.ts` réutilise l’harmonisation et les gammes partagées.
 `src/features/ear-training` contient l’interface et la lecture Web Audio de phrases
 courtes, entièrement programmées sur l’horloge audio, sans timer musical.
-Les oscillateurs sont nettoyés après lecture/arrêt, le contexte fermé au démontage,
-et `useAudioPause` gère le passage en arrière-plan. Aucun fichier audio distant,
-microphone, stockage ou backend : la même page fonctionne dans l’export Android.
+Le lecteur libère les voix après lecture ou arrêt et ferme le contexte au démontage.
+`useAudioPause` gère le passage en arrière-plan. Les sons sont inclus dans
+l’export Android pour une écoute hors ligne.
 Le feature flag `earTraining` alimente navigation, cartes et sitemap.
 
 Les réglages permettent de mélanger les accords ou de limiter le tirage aux

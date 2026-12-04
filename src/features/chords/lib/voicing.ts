@@ -23,6 +23,6 @@ export function playedNotes(chord: GuitarChord, position: ChordPosition) {
       ? bass.name
       : spellInterval(root, { degree, semitones })?.name ??
         noteName(midi, root.spelling.accidental === 1 ? "sharps" : "flats");
-    return [{ midi, name }];
+    return [{ midi, name, stringIndex }];
   });
 }

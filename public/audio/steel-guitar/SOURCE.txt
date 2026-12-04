@@ -1,0 +1,12 @@
+FretLab — guitare folk à cordes acier
+
+Source : Meta Steel Guitar v1.0.0, Meta Creative Audio, CC0 1.0 Universal.
+https://github.com/facebookincubator/Meta-open-sound/releases/tag/meta-steel-guitar-v1.0.0
+https://creativecommons.org/publicdomain/zero/1.0/
+La licence originale figure dans LICENSE.txt.
+
+FretLab utilise les 125 prises d’intensité moyenne (Vel02). Chaque MP3 est
+un extrait mono dont l’attaque, la justesse, le niveau et la fin ont été
+ajustés. Le fichier s6-40.mp3 correspond à la sixième corde, note MIDI 40.
+Le script tools/prepare-steel-guitar.py reproduit cette sélection depuis
+l’archive meta-open-sound-meta-steel-guitar-wav.zip.

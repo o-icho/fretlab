@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { GuitarNote } from "../../audio/MidiNotePlayer";
 import { useAudioPause } from "../../audio/useAudioPause";
 import { ChordAudio } from "../ChordAudio";
 import styles from "./playback.module.css";
 
 type PlaybackMode = "together" | "arpeggio";
 
-export function ChordPlayback({ notes }: { notes: readonly number[] }) {
+export function ChordPlayback({ notes }: { notes: readonly GuitarNote[] }) {
   const [mode, setMode] = useState<PlaybackMode>("together");
+  const voicing = notes.map(note => `${note.stringIndex}:${note.midi}`).join(",");
 
   return (
     <div className={styles.controls}>
@@ -22,12 +24,12 @@ export function ChordPlayback({ notes }: { notes: readonly number[] }) {
           <option value="arpeggio">Note par note</option>
         </select>
       </label>
-      <PlayButton key={mode + notes.join(",")} notes={notes} mode={mode} />
+      <PlayButton key={mode + voicing} notes={notes} mode={mode} />
     </div>
   );
 }
 
-function PlayButton({ notes, mode }: { notes: readonly number[]; mode: PlaybackMode }) {
+function PlayButton({ notes, mode }: { notes: readonly GuitarNote[]; mode: PlaybackMode }) {
   const audio = useRef<ChordAudio | null>(null);
   const request = useRef(0);
   const [playing, setPlaying] = useState(false);
