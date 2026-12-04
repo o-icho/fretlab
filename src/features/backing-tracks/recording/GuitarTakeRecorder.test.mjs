@@ -26,6 +26,8 @@ function browser(t, { outputLatency = 0, exportedType = "audio/webm;codecs=opus"
   function node(name) {
     return { name, connect(other) { session.graph.push([name, other.name]); } };
   }
+  install("requestAnimationFrame", callback => { session.frame = callback; return 1; });
+  install("cancelAnimationFrame", () => { session.frame = undefined; });
   install("Audio", class {
     currentTime = 0;
     plays = 0;
@@ -105,11 +107,12 @@ test("permission precedes the audible backing and the encoder, only the backing 
   assert.equal(s.gains[0].gain.value, 0.8);
   assert.equal(s.gains[1].gain.value, 0.5);
   s.audio.currentTime = 12.5;
-  s.audio.ontimeupdate();
+  s.frame();
   assert.deepEqual(s.times, [0, 12500]);
   s.engine.stop();
   s.engine.stop();
   assert.equal(s.completions.length, 1);
+  assert.equal(s.frame, undefined);
   const { take, notice } = s.completions[0];
   assert.equal(notice, undefined);
   assert.equal(take.extension, "webm"); // the actual chunks take precedence over the requested MP4

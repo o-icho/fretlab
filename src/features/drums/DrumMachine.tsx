@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Icon } from "@/components/Icon";
+import { FullscreenButton } from "@/components/FullscreenButton";
 import { useWorkspaceFullscreen } from "@/components/useWorkspaceFullscreen";
 import { SIGNATURES, isTimeSignature } from "../../domain/rhythm/meter";
 import { MIN_BPM, MAX_BPM, DRUM_BPM_RANGE, parseBpm } from "../../domain/rhythm/tempo";
@@ -13,7 +13,8 @@ import { isUserPattern } from "./editor/patternEditing";
 import styles from "./drums.module.css";
 
 export function DrumMachine() {
-  const { ref, active, enter, exit, enterButton, exitButton } = useWorkspaceFullscreen({ landscapeOnPhone: true });
+  const fullscreen = useWorkspaceFullscreen({ orientationOnPhone: "landscape" });
+  const { ref, active } = fullscreen;
   const { settings, update, status, error, toggle, playback, preview } = useDrumMachine();
   const { pattern } = settings;
   const [draft, setDraft] = useState<string | null>(null);
@@ -82,11 +83,7 @@ export function DrumMachine() {
           </select>
         </div>
         <button type="button" className={styles.secondary} onClick={() => { editor.newPattern(); setRenameDraft(null); }}>Nouveau rythme</button>
-        <button type="button" ref={active ? exitButton : enterButton} className={styles.fullscreenButton}
-          aria-label={active ? "Quitter le plein écran" : undefined} onClick={active ? exit : enter}>
-          <Icon name={active ? "collapse" : "expand"} size={18} />
-          {active ? <span>Quitter<span className={styles.fullscreenSuffix}> le plein écran</span></span> : "Plein écran"}
-        </button>
+        <FullscreenButton workspace={fullscreen} className={styles.fullscreenButton} />
       </div>
       {active && <p className={styles.rotationHint}>Tournez le téléphone pour afficher plus de cases.</p>}
       {status === "starting" && <p className={styles.feedback} role="status">Activation de l’audio…</p>}

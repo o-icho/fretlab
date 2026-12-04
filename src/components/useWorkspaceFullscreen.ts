@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 
-type LockableOrientation = ScreenOrientation & { lock?: (mode: "landscape") => Promise<void> };
+type PhoneOrientation = "landscape" | "portrait";
+type LockableOrientation = ScreenOrientation & { lock?: (mode: PhoneOrientation) => Promise<void> };
 type Session = { element: HTMLElement; native: boolean; orientation?: LockableOrientation };
 
 function unlock(orientation?: LockableOrientation) {
@@ -18,7 +19,7 @@ function exitNative(element: HTMLElement) {
   if (document.fullscreenElement === element) return document.exitFullscreen().catch(() => {});
 }
 
-export function useWorkspaceFullscreen({ landscapeOnPhone = false } = {}) {
+export function useWorkspaceFullscreen({ orientationOnPhone }: { orientationOnPhone?: PhoneOrientation } = {}) {
   const ref = useRef<HTMLElement>(null);
   const enterButton = useRef<HTMLButtonElement>(null);
   const exitButton = useRef<HTMLButtonElement>(null);
@@ -48,7 +49,7 @@ export function useWorkspaceFullscreen({ landscapeOnPhone = false } = {}) {
     session.current = current;
     returnScroll.current = window.scrollY;
     setActive(true);
-    const lockLandscape = landscapeOnPhone && window.matchMedia("(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 600px)").matches;
+    const isPhone = window.matchMedia("(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 600px)").matches;
     try {
       // Capacitor's Android WebChromeClient immediately dismisses fullscreen custom views.
       if (Capacitor.getPlatform() !== "android") await element.requestFullscreen?.();
@@ -61,10 +62,10 @@ export function useWorkspaceFullscreen({ landscapeOnPhone = false } = {}) {
     }
     current.native = document.fullscreenElement === element;
     const orientation: LockableOrientation | undefined = window.screen.orientation;
-    if (!lockLandscape || !orientation?.lock) return;
+    if (!isPhone || !orientationOnPhone || !orientation?.lock) return;
     current.orientation = orientation;
     try {
-      await orientation.lock("landscape");
+      await orientation.lock(orientationOnPhone);
       if (!session.current) unlock(orientation);
     } catch {
       // Manual rotation remains available when the browser declines the lock.
@@ -103,12 +104,13 @@ export function useWorkspaceFullscreen({ landscapeOnPhone = false } = {}) {
       else if (current.native) exit();
     }
     function onBack(event: Event) {
-      if (!session.current) return;
+      // A nested dialog (including a portalled chord diagram) handles its own dismissal.
+      if (!session.current || event.defaultPrevented || document.querySelector("dialog[open]")) return;
       event.preventDefault();
       exit();
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !event.defaultPrevented) onBack(event);
+      if (event.key === "Escape") onBack(event);
     }
     document.addEventListener("fullscreenchange", onFullscreenChange);
     document.addEventListener("keydown", onKeyDown);

@@ -33,7 +33,7 @@
 }
 .workspace select, .rename input { width: 100%; padding: 8px 10px; font: inherit; }
 .workspace button:disabled, .workspace select:disabled { opacity: .45; cursor: default; }
-.play, .secondary, .fullscreenButton, .save, .bars button, .editorActions button, .rename button {
+.play, .secondary, .save, .bars button, .editorActions button, .rename button {
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--control-border);
@@ -57,9 +57,7 @@
 }
 .play:hover { background: var(--accent-hover); }
 .play span { font-size: 12px; }
-.fullscreenButton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
-.fullscreenButton svg { flex: none; }
-.secondary:hover, .fullscreenButton:hover, .save:hover:not(:disabled), .bars button:hover:not(:disabled),
+.secondary:hover, .save:hover:not(:disabled), .bars button:hover:not(:disabled),
 .editorActions button:hover:not(:disabled), .rename button:hover { border-color: var(--accent); }
 .tempo { display: flex; overflow: hidden; }
 .tempo button {
@@ -240,7 +238,7 @@
 }
 @media (max-width: 540px) {
   .controls { grid-template-columns: minmax(94px, .8fr) minmax(135px, 1.2fr); gap: 10px; padding: 14px; }
-  .secondary, .fullscreenButton { padding-inline: 8px; }
+  .secondary, .controls .fullscreenButton[type="button"] { padding-inline: 8px; }
   .field label span { display: block; }
   .play { min-width: 0; }
   .tempo button { min-width: 36px; }
@@ -302,7 +300,7 @@
   .immersive .controls button { min-width: 0; padding: 4px; line-height: 1.2; }
   .immersive .tempo button { min-width: 30px; }
   .immersive .controls select { padding-inline: 4px; }
-  .immersive .fullscreenSuffix { display: none; }
+  .immersive .fullscreenButton { gap: 4px; }
   .immersive .controls label {
     overflow: hidden;
     white-space: nowrap;

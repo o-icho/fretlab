@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import styles from "./chordDialog.module.css";
 
-export function ChordDiagramButton({ name, className, children }: {
+export function ChordDiagramButton({ name, label, className, children }: {
   name: string;
+  label?: ReactNode;
   className: string;
   children: ReactNode;
 }) {
@@ -26,7 +27,7 @@ export function ChordDiagramButton({ name, className, children }: {
   return <>
     <button type="button" className={className} aria-haspopup="dialog"
       aria-label={`${name} · Voir le diagramme`} onClick={() => setOpen(true)}>
-      {name}
+      {label ?? name}
     </button>
     {open && createPortal(
       <dialog ref={dialog} className={styles.chordDialog} aria-label={`Diagramme de ${name}`}

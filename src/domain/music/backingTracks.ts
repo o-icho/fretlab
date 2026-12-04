@@ -1,3 +1,5 @@
+import type { ChartLayout } from "./chordChart.ts";
+
 export interface ChordEvent {
   symbol: string; startMs: number; endMs: number;
   source?: "midi" | "audio" | "manual";
@@ -13,6 +15,7 @@ export interface BackingTrackSummary {
 export interface BackingTrack extends BackingTrackSummary {
   audio: { backingUrl: string; exampleUrl?: string; exampleOffsetMs: number };
   chordTimeline: ChordEvent[];
+  chart?: ChartLayout;
   /** Strict editorial coverage boundary, in backing milliseconds. Never inferred. */
   chordCoverageEndMs?: number;
 }
@@ -37,6 +40,71 @@ function text(value: unknown, field: string): string {
 function number(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("Valeur numérique invalide.");
   return value;
+}
+
+function decodeChart(input: unknown, durationMs: number): ChartLayout {
+  const raw = object(input);
+  if (!Array.isArray(raw.startsMs) || !raw.startsMs.length || raw.startsMs.length > 10000) {
+    throw new Error("Repères de mesure manquants ou invalides.");
+  }
+  let previous = -1;
+  const startsMs = raw.startsMs.map(value => {
+    const start = number(value);
+    if (!Number.isInteger(start) || start <= previous || start >= durationMs) {
+      throw new Error("Les mesures doivent se suivre dans la durée du morceau.");
+    }
+    previous = start;
+    return start;
+  });
+  function barNumber(value: unknown) {
+    const bar = number(value);
+    if (!Number.isInteger(bar) || bar < 1 || bar > startsMs.length) throw new Error("Numéro de mesure invalide.");
+    return bar;
+  }
+  function meter(value: unknown) {
+    const signature = text(value, "Signature");
+    // A recorded piece can use meters outside the metronome's selectable presets.
+    if (!/^(?:[1-9]|[12]\d|3[0-2])\/(?:2|4|8|16)$/.test(signature)) throw new Error("Signature de mesure invalide.");
+    return signature;
+  }
+  function byBar(input: unknown, parse: (value: unknown) => string) {
+    const entries = Object.entries(object(input)).map(([key, value]) => {
+      const bar = barNumber(Number(key));
+      if (String(bar) !== key) throw new Error("Numéro de mesure invalide.");
+      return [bar, parse(value)];
+    });
+    return Object.fromEntries(entries) as Record<number, string>;
+  }
+  if (!Array.isArray(raw.sections)) throw new Error("Sections de la grille invalides.");
+  let lastSection = 0;
+  const sections = raw.sections.map(value => {
+    const section = object(value);
+    const bar = barNumber(section.bar);
+    if (bar <= lastSection) throw new Error("Les sections doivent être ordonnées.");
+    lastSection = bar;
+    return { bar, label: text(section.label, "Section") };
+  });
+  let chordClock: [number, number][] | undefined;
+  if (raw.chordClock !== undefined) {
+    if (!Array.isArray(raw.chordClock) || raw.chordClock.length < 2 || raw.chordClock.length > 10000) {
+      throw new Error("Repères de synchronisation invalides.");
+    }
+    chordClock = [];
+    for (const pair of raw.chordClock) {
+      if (!Array.isArray(pair) || pair.length !== 2) throw new Error("Paire de synchronisation invalide.");
+      const source = number(pair[0]), audio = number(pair[1]);
+      const last = chordClock.at(-1);
+      if (last && (source <= last[0] || audio <= last[1])) throw new Error("Repères de synchronisation non croissants.");
+      chordClock.push([source, audio]);
+    }
+  }
+  return {
+    meter: meter(raw.meter), startsMs, sections,
+    ...(chordClock ? { chordClock } : {}),
+    ...(raw.meters === undefined ? {} : { meters: byBar(raw.meters, meter) }),
+    ...(raw.notes === undefined ? {} : { notes: byBar(raw.notes, value => text(value, "Indication de jeu")) }),
+    ...(raw.fermata === undefined ? {} : { fermata: barNumber(raw.fermata) }),
+  };
 }
 export function decodeBackingTrackSummary(input: unknown): BackingTrackSummary {
   const raw = object(input);
@@ -73,6 +141,7 @@ export function decodeBackingTrack(input: unknown, options: TimelineValidationOp
       ...(confidence === undefined ? {} : { confidence }) };
   });
   return { ...summary,
+    ...(raw.chart === undefined ? {} : { chart: decodeChart(raw.chart, durationMs) }),
     ...(coverage === undefined ? {} : { chordCoverageEndMs: coverage }),
     audio: { backingUrl: audio.backingUrl, exampleUrl: audio.exampleUrl as string | undefined, exampleOffsetMs: offset }, chordTimeline };
 }

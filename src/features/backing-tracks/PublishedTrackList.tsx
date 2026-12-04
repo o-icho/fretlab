@@ -8,6 +8,7 @@ import { formatTrackTempo } from "./formatTempo";
 import { formatTrackTime } from "./formatTrackTime";
 import { TrackDetail } from "./TrackDetail";
 import { TrackDetailPlayer } from "./TrackDetailPlayer";
+import { ChordChart } from "./ChordChart";
 import styles from "./backingTracks.module.css";
 
 interface TrackListProps {
@@ -47,10 +48,10 @@ export function PublishedTrackList({ tracks, localTracks = [], children }: Track
             </button>
           </div>
           <div id={panelId} hidden={!expanded} className={styles.previewPanel}
-            role="region" aria-label={`Progression d’accords de ${track.title}`} tabIndex={0}>
+            role="region" aria-label={`Progression d’accords de ${track.title}`}>
             {expanded && <TrackDetail summary={track} localTrack={localTrack} loading={<p role="status">Chargement de la grille…</p>}>
-              {({ chordTimeline }) => chordTimeline.length ? <ol className={styles.previewChords}>
-                {chordTimeline.map(({ symbol, startMs }) => <li key={startMs}>
+              {detail => detail.chart ? <ChordChart track={detail} /> : detail.chordTimeline.length ? <ol className={styles.previewChords} tabIndex={0}>
+                {detail.chordTimeline.map(({ symbol, startMs }) => <li key={startMs}>
                   <strong>{symbol}</strong>
                   <time dateTime={`PT${startMs / 1000}S`}>{formatTrackTime(startMs, true)}</time>
                 </li>)}

@@ -10,6 +10,7 @@ import { Fretboard } from "@/components/music/Fretboard";
 import { MidiNotePlayer } from "@/features/audio/MidiNotePlayer";
 import { useAudioPause } from "@/features/audio/useAudioPause";
 import { Icon } from "@/components/Icon";
+import { FullscreenButton } from "@/components/FullscreenButton";
 import { useWorkspaceFullscreen } from "@/components/useWorkspaceFullscreen";
 import { DEFAULT_SCALE_SETTINGS, parseScaleSettings, scaleSearchParams, type ScaleSettings } from "../settings";
 import styles from "./scales.module.css";
@@ -17,7 +18,8 @@ import styles from "./scales.module.css";
 const range = { start: 0, end: 24 } as const;
 
 export function ScaleVisualizer() {
-  const { ref: workspace, active, enter, exit, enterButton, exitButton } = useWorkspaceFullscreen({ landscapeOnPhone: true });
+  const fullscreen = useWorkspaceFullscreen({ orientationOnPhone: "landscape" });
+  const { ref: workspace, active } = fullscreen;
 
   const searchParams = useSearchParams();
   const settings = parseScaleSettings(searchParams);
@@ -111,8 +113,7 @@ export function ScaleVisualizer() {
           </select>
           {!active && <p>{strings.map((string) => string.note).join(" · ")} — grave → aigu</p>}
         </div>
-        {active && <button type="button" ref={exitButton} className={styles.fullscreenButton}
-          aria-label="Quitter le plein écran" onClick={exit}><Icon name="collapse" size={18} />Quitter</button>}
+        {active && <FullscreenButton workspace={fullscreen} />}
       </div>
 
       {!active && <div className={styles.toolbar}>
@@ -160,9 +161,7 @@ export function ScaleVisualizer() {
             label: settings.display === "notes" ? position.scaleNote.name : position.scaleNote.interval.label,
             description: `Corde ${strings.length - position.stringIndex}, case ${position.fret} : ${position.scaleNote.name}, intervalle ${position.scaleNote.interval.label}${position.scaleNote.isRoot ? ", fondamentale" : ""}`,
           }))} />
-        {!active && <button type="button" ref={enterButton} className={styles.fullscreenButton} onClick={enter}>
-          <Icon name="expand" size={18} />Plein écran du manche
-        </button>}
+        {!active && <FullscreenButton workspace={fullscreen} className={styles.fullscreenButton} enterLabel="Plein écran du manche" />}
       </div>
 
       {!active && <div className={styles.actions}>

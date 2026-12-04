@@ -41,6 +41,7 @@ export class GuitarTakeRecorder {
   private recorder?: MediaRecorder;
   private chunks: Blob[] = [];
   private timer?: ReturnType<typeof setTimeout>;
+  private frame?: number;
   private delaySeconds = 0;
   private notice?: string;
 
@@ -117,7 +118,6 @@ export class GuitarTakeRecorder {
       if (this.phase !== "preparing") return;
       clearTimeout(this.timer);
       this.phase = "recording";
-      backing.ontimeupdate = () => this.callbacks.onTime(backing.currentTime * 1000);
       backing.onended = () => this.finish(true);
       backing.onerror = backing.onwaiting = () => this.finish(false, "Le backing a été interrompu. La partie enregistrée est disponible.");
       inputTrack.onended = () => this.finish(false, "L’entrée audio a été déconnectée. La partie enregistrée est disponible.");
@@ -125,7 +125,13 @@ export class GuitarTakeRecorder {
         if (context.state !== "running") this.finish(false, "L’audio a été interrompu. La partie enregistrée est disponible.");
       };
       this.callbacks.onRecording();
-      this.callbacks.onTime(backing.currentTime * 1000);
+      // Follow the same media clock as the player, even for short measures at 2×.
+      const follow = () => {
+        if (this.phase !== "recording") return;
+        this.frame = requestAnimationFrame(follow);
+        this.callbacks.onTime(backing.currentTime * 1000);
+      };
+      follow();
       if (backing.ended) this.finish(true);
     } catch (error) {
       this.fail(error instanceof Error ? error.message : "Impossible de démarrer la prise.");
@@ -185,6 +191,7 @@ export class GuitarTakeRecorder {
     if (this.phase === "done") return;
     this.phase = "done";
     clearTimeout(this.timer);
+    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
     if (this.recorder) {
       this.recorder.ondataavailable = this.recorder.onerror = this.recorder.onstop = null;
       if (this.recorder.state !== "inactive") this.recorder.stop();
@@ -194,7 +201,7 @@ export class GuitarTakeRecorder {
     for (const track of this.mixed?.getTracks() ?? []) track.stop();
     this.mixed = undefined;
     if (this.backing) {
-      this.backing.onended = this.backing.onwaiting = this.backing.onerror = this.backing.ontimeupdate = null;
+      this.backing.onended = this.backing.onwaiting = this.backing.onerror = null;
       this.backing.pause();
       this.backing.removeAttribute("src");
       this.backing.load();

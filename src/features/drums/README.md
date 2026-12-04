@@ -9,8 +9,8 @@ Le bouton « Plein écran » agrandit l’éditeur. Sur téléphone, il demande 
 paysage ; si le navigateur refuse, l’utilisateur peut tourner le téléphone.
 En paysage, les cinq premières pistes sont visibles dès l’ouverture et un
 glissement vers le haut révèle les suivantes. La lecture continue et la mesure
-en cours d’édition reste sélectionnée. Le bouton
-« Quitter le plein écran », Échap ou le retour Android ramènent à la page.
+en cours d’édition reste sélectionnée. Le bouton « Quitter », Échap ou le
+retour Android ramènent à la page.
 
 ## Temps et transport
 

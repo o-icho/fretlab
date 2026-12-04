@@ -67,6 +67,17 @@ sont requis pour le contenu publié V1. exampleOffsetMs est facultatif (0 par
 défaut) et indépendant d'analysis.offsetMs. analysis n'est ni affiché ni transmis
 au player. schemaVersion 1 est facultatif pour les anciens exports éditoriaux.
 
+Le champ facultatif `chart` décrit la grille mesurée. `meter` donne la signature
+initiale et `startsMs` les premiers temps successifs, en millisecondes dans le
+backing. La dernière mesure se termine à `durationMs`. Les sections
+(`{bar, label}`), changements de signature (`meters`), indications (`notes`)
+et point d’orgue (`fermata`) utilisent des numéros de mesure à partir de 1.
+Pour les anciennes transcriptions qui dérivent, `chordClock` contient des
+paires croissantes [temps de transcription, temps audio] en millisecondes.
+Les deux vues interpolent entre ces repères. Modifier les accords dans
+`chordTimeline` suffit pour recalculer les reprises. Les fichiers sans
+`chart` conservent l’aperçu chronologique.
+
 Le catalogue est un tableau de résumés : id, slug (égal à id, compatible avec
 les modèles existants), title, style éventuel, key, bpm, durationMs, folder,
 backingUrl, exampleUrl, detailUrl. Il ne contient ni timeline ni analysis.
@@ -107,6 +118,13 @@ La seule horloge du player reste audio.currentTime, ramenée au temps du backing
 avec exampleOffsetMs. Play/Pause, seek, volume, switch Exemple, nettoyage audio
 et pause en arrière-plan sont inchangés. Pas d'analyse runtime.
 
+Le plein écran conserve les deux pistes audio et la prise guitare du lecteur.
+Sur téléphone, il demande le portrait lorsque le système le permet. Si le
+navigateur refuse le plein écran natif, le lecteur occupe la fenêtre disponible.
+La grille suit la mesure après un redimensionnement. La roue dentée regroupe
+vitesse et volume. Pendant une prise, les réglages et le changement de piste
+sont verrouillés, mais les deux affichages des accords restent accessibles.
+
 Les imports utilisateur existants restent dans LocalTrackRepository, schema 1,
 sans modifier leur format complet ni le flag NEXT_PUBLIC_BACKING_TRACK_ADMIN_ENABLED.
 Ils ne constituent pas un second catalogue publié. L'administration reste désactivée
@@ -131,3 +149,10 @@ pour régénérer la CSP Report-Only sur le bon export.
 MANUAL TEST REQUIRED : Android physique, lancement en mode avion, lecture,
 seek, switch Exemple, arrière-plan et retour. Le Web sans service worker ne
 garantit pas un premier chargement hors ligne.
+
+Pour vérifier le plein écran, ouvrir le lecteur depuis le catalogue puis depuis
+la page du morceau. Changer de vue et de piste en lecture, régler le volume et
+la vitesse, puis vérifier la mesure surlignée et le diagramme en pause. Lancer
+une prise, quitter et rouvrir le plein écran, l’arrêter et télécharger le mix.
+Sur téléphone, vérifier le portrait, les marges autour de l’encoche et le retour
+Android qui ferme d’abord le panneau ouvert, puis le plein écran.

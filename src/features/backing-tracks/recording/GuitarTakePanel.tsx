@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import type { BackingTrack } from "@/domain/music/backingTracks";
 import { useAudioPause } from "@/features/audio/useAudioPause";
 import { formatTrackTime } from "../formatTrackTime";
+import { PlayerDialog } from "../PlayerDialog";
 import { GuitarTakeRecorder, isGuitarRecordingSupported, type GuitarTake } from "./GuitarTakeRecorder";
 import { saveGuitarMix } from "./saveGuitarMix";
 import styles from "./GuitarTakePanel.module.css";
@@ -11,6 +12,7 @@ import styles from "./GuitarTakePanel.module.css";
 type Phase = "preparing" | "recording" | "stopping";
 type Props = {
   track: BackingTrack;
+  fullscreen?: boolean;
   playbackRate: number;
   volume: number;
   playerPlaying: boolean;
@@ -29,7 +31,7 @@ function inputError(error: unknown) {
   return "Impossible d’identifier les entrées audio. Vérifiez le branchement et les autorisations du microphone.";
 }
 
-export function GuitarTakePanel({ track, playbackRate, volume, playerPlaying, onBegin, onTransportChange }: Props) {
+export function GuitarTakePanel({ track, fullscreen = false, playbackRate, volume, playerPlaying, onBegin, onTransportChange }: Props) {
   const id = useId();
   const supported = useSyncExternalStore<boolean | null>(subscribeToBrowser, isGuitarRecordingSupported, serverSupport);
   const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
@@ -41,12 +43,21 @@ export function GuitarTakePanel({ track, playbackRate, volume, playerPlaying, on
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
   const preview = useRef<HTMLAudioElement>(null);
+  const attachPreview = useCallback((element: HTMLAudioElement | null) => {
+    // A detached audio element can keep playing when switching layouts.
+    preview.current?.pause();
+    preview.current = element;
+  }, []);
   const current = useRef<{ engine: GuitarTakeRecorder; phase: Phase } | null>(null);
   const probe = useRef<{ stream?: MediaStream } | null>(null);
   const listRequest = useRef<symbol | null>(null);
   const mixUrl = useRef("");
   const savingUrl = useRef("");
+
+  // A take can finish on either side of a fullscreen transition.
+  if (!fullscreen && dialogOpen) setDialogOpen(false);
 
   const refreshInputs = useCallback(() => {
     if (!navigator.mediaDevices?.enumerateDevices) return;
@@ -135,6 +146,7 @@ export function GuitarTakePanel({ track, playbackRate, volume, playerPlaying, on
 
   function record() {
     if (current.current || probe.current || savingUrl.current) return;
+    setDialogOpen(false);
     preview.current?.pause();
     onBegin();
     setMessage("");
@@ -172,6 +184,7 @@ export function GuitarTakePanel({ track, playbackRate, volume, playerPlaying, on
       current.current = null;
       setPhase(null);
       onTransportChange(null);
+      setDialogOpen(true);
     }
     current.current = { engine, phase: "preparing" };
     setPhase("preparing");
@@ -199,8 +212,22 @@ export function GuitarTakePanel({ track, playbackRate, volume, playerPlaying, on
   }
 
   const missingInput = !!deviceId && !inputs.some(input => input.deviceId === deviceId);
-  return <section className={styles.panel} aria-labelledby={`${id}-heading`}>
-    <h3 id={`${id}-heading`}>Prise guitare</h3>
+  const action = phase === "preparing" ? "Annuler la préparation" : phase === "recording" ? "Arrêter la prise"
+    : phase === "stopping" ? "Finalisation…" : take ? "Refaire une prise" : "Enregistrer une prise";
+  const timer = <span role="timer" aria-label="Durée de la prise" className={styles.timer}>{formatTrackTime(seconds * 1000)}</span>;
+  const result = <>
+    <p className={styles.status} role="status">{phase === "preparing" ? "Préparation du backing et de l’entrée audio…"
+      : phase === "recording" ? "Enregistrement en cours" : message}</p>
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    {take && !phase && <div className={styles.mix}>
+      <h4>Votre mix</h4>
+      <audio ref={attachPreview} src={take.url} controls preload="metadata" aria-label="Écouter le mix guitare et backing" onPlay={onBegin} />
+      <button type="button" disabled={saving} onClick={download}>{saving ? "Export en cours…" : "Télécharger le mix"}</button>
+      <p className={styles.hint}>Téléchargez la prise pour la garder après avoir quitté la page ou enregistré une nouvelle prise.</p>
+    </div>}
+  </>;
+  const controls = <>
+    {fullscreen && result}
     <p className={styles.hint}>La prise démarre au début du backing, à la vitesse choisie. Au micro, utilisez un casque pour éviter de capter aussi l’accompagnement.</p>
     {supported === false ? <p role="status">L’enregistrement nécessite un navigateur compatible et une connexion HTTPS ou localhost.</p> : <>
       <label htmlFor={`${id}-input`}>Entrée audio</label>
@@ -219,20 +246,34 @@ export function GuitarTakePanel({ track, playbackRate, volume, playerPlaying, on
         <button type="button" className={styles.record} onClick={phase ? stop : record}
           disabled={!supported || identifying || saving || phase === "stopping" || (!phase && missingInput)}>
           <span className={phase === "recording" ? styles.stopMark : styles.recordMark} aria-hidden="true" />
-          {phase === "preparing" ? "Annuler la préparation" : phase === "recording" ? "Arrêter la prise"
-            : phase === "stopping" ? "Finalisation…" : take ? "Refaire une prise" : "Enregistrer une prise"}
+          {action}
         </button>
-        {phase === "recording" && <span role="timer" aria-label="Durée de la prise" className={styles.timer}>{formatTrackTime(seconds * 1000)}</span>}
+        {phase === "recording" && timer}
       </div>
-      <p className={styles.status} role="status">{phase === "preparing" ? "Préparation du backing et de l’entrée audio…"
-        : phase === "recording" ? "Enregistrement en cours" : message}</p>
-      {error && <p className={styles.error} role="alert">{error}</p>}
-      {take && !phase && <div className={styles.mix}>
-        <h4>Votre mix</h4>
-        <audio ref={preview} src={take.url} controls preload="metadata" aria-label="Écouter le mix guitare et backing" onPlay={onBegin} />
-        <button type="button" disabled={saving} onClick={download}>{saving ? "Export en cours…" : "Télécharger le mix"}</button>
-        <p className={styles.hint}>Téléchargez la prise pour la garder après avoir quitté la page ou enregistré une nouvelle prise.</p>
-      </div>}
+      {!fullscreen && result}
     </>}
+  </>;
+
+  if (!fullscreen) return <section className={styles.panel} aria-labelledby={`${id}-heading`}>
+    <h3 id={`${id}-heading`}>Prise guitare</h3>
+    {controls}
   </section>;
+
+  return <>
+    <button type="button" className={styles.trigger} aria-label={phase ? action : "Prise guitare"}
+      aria-haspopup={phase ? undefined : "dialog"} disabled={phase === "stopping"}
+      title={phase ? action : "Enregistrer ou écouter une prise guitare"}
+      onClick={phase ? stop : () => setDialogOpen(true)}>
+      <span className={phase ? styles.stopMark : styles.recordMark} aria-hidden="true" />
+      {phase === "recording" ? timer : phase === "preparing" ? "Annuler" : phase ? "…" : "Prise"}
+    </button>
+    {dialogOpen && <PlayerDialog title="Prise guitare" closeLabel="Fermer la prise" placement="center" onDismiss={() => {
+      preview.current?.pause();
+      cancelProbe();
+      setIdentifying(false);
+      setDialogOpen(false);
+    }}>
+      <div className={styles.compact}>{controls}</div>
+    </PlayerDialog>}
+  </>;
 }
