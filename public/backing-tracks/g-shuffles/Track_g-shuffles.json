@@ -100,7 +100,7 @@
       "confidence": 0.499
     },
     {
-      "symbol": "Dm",
+      "symbol": "D",
       "startMs": 32362,
       "endMs": 33868,
       "source": "midi",
@@ -492,7 +492,7 @@
       "confidence": 0.0
     },
     {
-      "symbol": "Dm",
+      "symbol": "D",
       "startMs": 241902,
       "endMs": 242404,
       "source": "midi",

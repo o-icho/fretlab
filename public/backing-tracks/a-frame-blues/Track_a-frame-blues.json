@@ -25,13 +25,6 @@
     {
       "symbol": "C",
       "startMs": 9326,
-      "endMs": 11435,
-      "source": "midi",
-      "confidence": 0.6743
-    },
-    {
-      "symbol": "Cm",
-      "startMs": 11435,
       "endMs": 13544,
       "source": "midi",
       "confidence": 0.8479
@@ -137,13 +130,6 @@
     {
       "symbol": "C",
       "startMs": 59746,
-      "endMs": 61755,
-      "source": "midi",
-      "confidence": 0.6639
-    },
-    {
-      "symbol": "Cm",
-      "startMs": 61755,
       "endMs": 63964,
       "source": "midi",
       "confidence": 0.587
