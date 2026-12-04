@@ -140,7 +140,7 @@
 
 .measures {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(min-content, 1fr));
   row-gap: 12px;
 }
 
@@ -218,39 +218,33 @@
   padding-top: .48em;
 }
 
-.single,
 .changes {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   min-width: 0;
-}
-
-.changes {
   gap: 4px .5em;
   font-size: max(1.125rem, .75em);
 }
 
 .event {
+  --symbol-size: 1em;
   display: grid;
+  font-size: calc(var(--symbol-size) * 1.4);
   min-width: min(44px, 100%);
   max-width: 100%;
-  overflow-wrap: anywhere;
-}
-
-.single .event {
-  width: 100%;
+  overflow-wrap: break-word;
 }
 
 .event[data-long] {
-  font-size: max(1.0625rem, .76em);
+  --symbol-size: max(1.0625rem, .76em);
 }
 
 .symbol,
 .score .diagram {
   display: inline-block;
   align-content: center;
-  min-width: 0;
+  min-width: min-content;
   min-height: 44px;
   text-align: left;
 }
@@ -333,13 +327,17 @@
   .measures[data-dense] .measure:nth-child(2) { border-right: var(--line); }
 }
 
-@container chart (max-width: 275px) {
-  .score { --chord-size: 1.16rem; --inset: 3px; }
-  .heading { column-gap: 5px; }
-  .position { font-size: .75rem; }
+@container chart (max-width: 340px) {
+  .score { --inset: 3px; padding-inline: 6px; }
 }
 
-@container chart (max-width: 211px) {
+@container chart (max-width: 300px) {
   .measures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .measure:nth-child(2) { border-right: var(--line); }
+}
+
+@container chart (max-width: 275px) {
+  .score { --chord-size: 1.16rem; }
+  .heading { column-gap: 5px; }
+  .position { font-size: .75rem; }
 }

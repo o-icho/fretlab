@@ -62,7 +62,7 @@ function Measure({ bar, activeChord, diagrams }: {
   const multiple = bar.chords.length > 1;
   return <>
     {bar.fermata && <span className={styles.fermata}><Mark name="Point d’orgue" /></span>}
-    <div className={multiple ? styles.changes : styles.single}>
+    <div className={multiple ? styles.changes : undefined}>
       {bar.chords.map(({ symbol, beat }, index) => {
         const name = <SymbolName symbol={symbol} />;
         return <div key={index} className={styles.event} data-current={index === activeChord || undefined}
