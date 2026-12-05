@@ -80,10 +80,11 @@ de création de pistes se transforme immédiatement en événements structurés.
 ## Son et cycle de vie
 
 `DrumSoundProvider` reçoit l’instrument, le temps absolu et la vélocité.
-`AcousticDrumKit` joue les frappes enregistrées de grosse caisse, caisse claire,
-charleston fermé et ouvert, trois toms, crash et ride. Les prises sont documentées
-dans [la liste des échantillons](./audio/SAMPLES.md). `BasicDrumKit` assure
-le repli synthétique si une prise est indisponible. Le charleston fermé étouffe
+`AcousticDrumKit` utilise les 68 frappes stéréo du [kit Acoustic Studio](./audio/SAMPLES.md).
+L’aperçu charge uniquement l’instrument concerné. La lecture prépare les neuf
+instruments pour permettre les modifications en cours de boucle. En cas d’échec,
+seul l’instrument concerné revient à son ancienne prise mono, puis à
+`BasicDrumKit` si elle est également indisponible. Le charleston fermé étouffe
 le charleston ouvert. À l’arrêt, placer ou accentuer une frappe sur une piste
 audible en joue un aperçu au volume du lecteur. Stop annule les frappes programmées et le démontage
 ferme l’AudioContext.

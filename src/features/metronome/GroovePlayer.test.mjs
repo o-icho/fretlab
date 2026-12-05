@@ -1,8 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { createGroovePlayer } from "./GroovePlayer.ts";
 import { AUDIO_START_DELAY } from "../audio/AudioScheduler.ts";
 import { BasicDrumKit } from "../drums/audio/BasicDrumKit.ts";
+import { AcousticDrumKit } from "../drums/audio/AcousticDrumKit.ts";
+import { STUDIO_BANKS } from "../drums/audio/studioBanks.ts";
 import { DrumPlayer } from "../drums/audio/DrumPlayer.ts";
 import { DRUM_INSTRUMENTS } from "../../domain/rhythm/drums.ts";
 import { metronomeGroove } from "./groove.ts";
@@ -39,9 +43,10 @@ function setup(t, bpm, fetchRecording = (path) => Promise.resolve(new Response(p
     }
     createBufferSource() {
       const node = {
-        playbackRate: {}, stops: [],
-        start(time) { this.startTime = time; }, stop(time) { this.stops.push(time); },
-        connect() {}, disconnect() { this.disconnected = true; },
+        playbackRate: { value: 1 }, stops: [],
+        start(time, offset = 0, duration) { Object.assign(this, { startTime: time, offset, duration }); },
+        stop(time) { this.stops.push(time); },
+        connect(node) { this.output = node; }, disconnect() { this.disconnected = true; },
       };
       sources.push(node);
       return node;
@@ -65,7 +70,7 @@ function makeEditorPlayer({ bpm, volume, signature }, onInterrupted) {
 test("the editor previews nine distinct recordings at rest without starting the loop", async (t) => {
   const s = setup(t, 120, undefined, makeEditorPlayer);
   for (const instrument of DRUM_INSTRUMENTS) await s.engine.preview(instrument, 0.75);
-  assert.deepEqual(s.sources.map(source => source.buffer.path), DRUM_INSTRUMENTS.map(name => `/audio/metronome-kit/${name}.wav`));
+  assert.deepEqual(s.sources.map(source => source.buffer.path), DRUM_INSTRUMENTS.map(name => `/audio/acoustic-studio/${name}.wav`));
   assert.equal(s.requests.length, 9);
   assert.equal(s.contexts.length, 1);
   assert.equal(s.timers.size, 0);
@@ -84,7 +89,7 @@ test("an interrupted preview cannot sound when sample loading finishes", async (
   const s = setup(t, 100, path => loading.promise.then(() => new Response(path)), makeEditorPlayer);
   const preview = s.engine.preview("tom-mid", 1);
   await Promise.resolve();
-  assert.equal(s.requests.length, 9);
+  assert.deepEqual(s.requests.map(r => r.path), ["/audio/acoustic-studio/tom-mid.wav"]);
   s.engine.stop();
   loading.resolve();
   await preview;
@@ -96,7 +101,7 @@ for (const bpm of [30, 300]) {
     const s = setup(t, bpm);
     assert.equal(s.contexts.length, 0);
     assert.equal(await s.engine.start(), true);
-    assert.deepEqual(s.requests.map(r => r.path), ["kick", "snare", "closed-hat", "open-hat"].map(name => `/audio/metronome-kit/${name}.wav`));
+    assert.deepEqual(s.requests.map(r => r.path), ["kick", "snare", "closed-hat", "open-hat"].map(name => `/audio/acoustic-studio/${name}.wav`));
     assert.equal(s.gains[0].gain.value, 0.76);
     const eighth = 60 / bpm / 3;
     for (let n = 1; n <= 6; n++) s.advance(AUDIO_START_DELAY + n * eighth - 0.02);
@@ -133,12 +138,63 @@ test("closing the groove while recordings load aborts requests and schedules no 
   assert.equal(s.contexts[0].state, "closed");
 });
 
-test("the groove starts with local synthesis if a recording cannot be loaded", async (t) => {
-  const s = setup(t, 120, (path) => Promise.resolve(new Response("", { status: path.endsWith("/snare.wav") ? 404 : 200 })));
+test("missing instruments fall back independently to a single hit or to synthesis", async (t) => {
+  const s = setup(t, 120, path => Promise.resolve(new Response(path, {
+    status: path.endsWith("/kick.wav") || path === "/audio/acoustic-studio/closed-hat.wav" ? 404 : 200,
+  })));
   const synth = t.mock.method(BasicDrumKit.prototype, "trigger", () => {});
   assert.equal(await s.engine.start(), true);
-  assert.deepEqual(synth.mock.calls.map(c => c.arguments[0]), ["kick", "closed-hat"]);
-  assert.equal(s.sources.length, 0);
+  assert.deepEqual(synth.mock.calls.map(c => c.arguments[0]), ["kick"]);
+  assert.equal(s.sources[0].buffer.path, "/audio/metronome-kit/closed-hat.wav");
+  assert.equal(s.sources[0].duration, undefined);
+  for (let n = 1; n <= 3; n++) s.advance(AUDIO_START_DELAY + n / 6 - .02);
+  assert.ok(s.sources.some(source => source.buffer.path === "/audio/acoustic-studio/snare.wav"));
   s.engine.stop();
   assert.equal(s.timers.size, 0);
+});
+
+test("Acoustic Studio alternates within each dynamic, preserving time, pitch and written gain", async t => {
+  const s = setup(t, 120);
+  const kit = new AcousticDrumKit(new AudioContext(), {}, ["snare"]);
+  await Promise.all([kit.prepare("snare"), kit.prepare()]);
+  assert.equal(s.requests.length, 1);
+  const velocities = [.75, .3, 1, .75, .3, .75, .75, .75];
+  kit.trigger("snare", 0, 0);
+  velocities.forEach((velocity, i) => kit.trigger("snare", 1 + i / 4, velocity));
+  const slots = [4, 0, 8, 5, 1, 6, 7, 4];
+  assert.equal(s.sources.length, slots.length);
+  s.sources.forEach((source, i) => {
+    assert.equal(source.startTime, 1 + i / 4);
+    assert.equal(source.playbackRate.value, 1);
+    assert.equal(source.output.gain.value, .62 * velocities[i]);
+    assert.equal(source.offset, slots[i] * 950 / 1000);
+    assert.equal(source.duration, .95);
+  });
+  kit.stop();
+  kit.trigger("snare", 4, .75);
+  assert.equal(s.sources.at(-1).offset, s.sources[0].offset);
+  kit.dispose();
+});
+
+test("all 68 stereo hits are distinct, aligned and separated by silence", () => {
+  const hashes = new Set();
+  for (const name of DRUM_INSTRUMENTS) {
+    const { slotMs, layers } = STUDIO_BANKS[name];
+    const wav = readFileSync(new URL(`../../../public/audio/acoustic-studio/${name}.wav`, import.meta.url));
+    assert.equal(wav.toString("ascii", 0, 4), "RIFF");
+    assert.equal(wav.readUInt16LE(20), 1);
+    assert.equal(wav.readUInt16LE(22), 2);
+    assert.equal(wav.readUInt32LE(24), 44100);
+    assert.equal(wav.readUInt16LE(34), 16);
+    const stride = slotMs * 44100 / 1000 * 4;
+    const pcm = wav.subarray(44);
+    assert.equal(pcm.length, stride * layers.reduce((a, b) => a + b, 0), name);
+    for (let offset = 0; offset < pcm.length; offset += stride) {
+      const hit = pcm.subarray(offset, offset + stride);
+      assert.ok(hit.subarray(0, 4 * 132).some(byte => byte !== 0), name);
+      assert.ok(hit.subarray(-4 * 440).every(byte => byte === 0), name);
+      hashes.add(createHash("sha256").update(hit).digest("hex"));
+    }
+  }
+  assert.equal(hashes.size, 68);
 });

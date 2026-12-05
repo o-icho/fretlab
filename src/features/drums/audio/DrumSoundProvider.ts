@@ -2,7 +2,7 @@ import type { DrumInstrument } from "../../../domain/rhythm/drums";
 
 /** Implementations schedule their own voices at absolute AudioContext times. */
 export interface DrumSoundProvider {
-  prepare?(): Promise<void>;
+  prepare?(instrument?: DrumInstrument): Promise<void>;
   trigger(instrument: DrumInstrument, time: number, velocity: number): void;
   click(time: number, accent: boolean): void;
   stop(): void;

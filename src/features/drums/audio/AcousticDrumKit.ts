@@ -1,8 +1,9 @@
 import { DRUM_INSTRUMENTS, type DrumInstrument } from "../../../domain/rhythm/drums.ts";
 import { BasicDrumKit } from "./BasicDrumKit.ts";
+import { STUDIO_BANKS } from "./studioBanks.ts";
 import type { DrumSoundProvider } from "./DrumSoundProvider";
 
-// Peaks are normalized in the recordings; these gains set the kit balance.
+// Faders are shared by both players. Room sound and panning are in the recordings.
 const LEVELS: Record<DrumInstrument, number> = {
   kick: 0.72, snare: 0.62,
   "closed-hat": 0.30, "open-hat": 0.32,
@@ -10,10 +11,11 @@ const LEVELS: Record<DrumInstrument, number> = {
   ride: 0.36, crash: 0.41,
 };
 type Voice = { source: AudioBufferSourceNode; gain: GainNode };
+type Bank = { buffer: AudioBuffer; next: number[] | null };
 
 export class AcousticDrumKit implements DrumSoundProvider {
-  private samples = new Map<DrumInstrument, { buffer: AudioBuffer; level: number }>();
-  private loading: Promise<void> | null = null;
+  private samples = new Map<DrumInstrument, Bank>();
+  private loading = new Map<DrumInstrument, Promise<void>>();
   private abort = new AbortController();
   private fallback: BasicDrumKit | null = null;
   private voices = new Set<Voice>();
@@ -44,25 +46,32 @@ export class AcousticDrumKit implements DrumSoundProvider {
     this.output = this.limiter ?? output;
   }
 
-  prepare() {
-    this.loading ??= this.load();
-    return this.loading;
+  async prepare(preview?: DrumInstrument) {
+    // A single pad preview only needs its own instrument. Reuse pending decodes on Play.
+    await Promise.all((preview ? [preview] : this.instruments).map(instrument => {
+      const existing = this.loading.get(instrument);
+      if (existing) return existing;
+      const pending = this.load(instrument);
+      this.loading.set(instrument, pending);
+      return pending;
+    }));
   }
 
-  private async load() {
+  private async load(instrument: DrumInstrument) {
     const signal = this.abort.signal;
-    try {
-      const samples = await Promise.all(this.instruments.map(async (instrument) => {
-        const response = await fetch(`/audio/metronome-kit/${instrument}.wav`, { signal });
-        if (!response.ok) throw new Error("Échantillon de batterie indisponible.");
+    for (const kit of ["acoustic-studio", "metronome-kit"]) {
+      if (signal.aborted) return;
+      try {
+        const response = await fetch(`/audio/${kit}/${instrument}.wav`, { signal });
+        if (!response.ok) continue;
         const buffer = await this.context.decodeAudioData(await response.arrayBuffer());
-        return { instrument, buffer, level: LEVELS[instrument] };
-      }));
-      if (!signal.aborted) {
-        for (const sample of samples) this.samples.set(sample.instrument, sample);
+        if (signal.aborted) return;
+        const next = kit === "acoustic-studio" ? STUDIO_BANKS[instrument].layers.map(() => 0) : null;
+        this.samples.set(instrument, { buffer, next });
+        return;
+      } catch {
+        // Recover per instrument, first with the original single hit, then with synthesis.
       }
-    } catch {
-      // The local synth can still play when a browser cannot fetch or decode a recording.
     }
   }
 
@@ -72,22 +81,23 @@ export class AcousticDrumKit implements DrumSoundProvider {
   }
 
   trigger(instrument: DrumInstrument, time: number, velocity: number) {
+    if (velocity <= 0) return;
     const sample = this.samples.get(instrument);
-    if (!sample) {
-      this.synth().trigger(instrument, time, velocity);
-      return;
-    }
-    if ((instrument === "closed-hat" || instrument === "open-hat") && this.openHat) {
+    const hat = instrument === "closed-hat" || instrument === "open-hat";
+    if (hat && this.openHat) {
       this.openHat.gain.gain.setTargetAtTime(0, time, 0.004);
       this.openHat.source.stop(time + 0.025);
       this.openHat = null;
     }
+    if (!sample) {
+      this.synth().trigger(instrument, time, velocity);
+      return;
+    }
+    if (hat) this.fallback?.closeHat(time);
     const source = this.context.createBufferSource();
     source.buffer = sample.buffer;
-    // Small timbre differences between strikes without moving them off the beat.
-    source.playbackRate.value = 0.985 + velocity * 0.018 + Math.random() * 0.014;
     const gain = this.context.createGain();
-    gain.gain.setValueAtTime(sample.level * velocity, time);
+    gain.gain.setValueAtTime(LEVELS[instrument] * velocity, time);
     source.connect(gain);
     gain.connect(this.output);
 
@@ -100,7 +110,20 @@ export class AcousticDrumKit implements DrumSoundProvider {
       source.disconnect();
       gain.disconnect();
     };
-    source.start(time);
+    if (!sample.next) {
+      source.start(time);
+      return;
+    }
+    // Alternate real takes within the written dynamic. No pitch, timing or gain jitter.
+    const { layers, slotMs } = STUDIO_BANKS[instrument];
+    // The crash has two dynamics, so soft and normal share the first pair.
+    const normal = layers.length === 3 ? 1 : 0;
+    const layer = velocity >= .86 ? layers.length - 1 : velocity <= .5 ? 0 : normal;
+    const first = layers.slice(0, layer).reduce((sum, count) => sum + count, 0);
+    const take = first + sample.next[layer];
+    sample.next[layer] = (sample.next[layer] + 1) % layers[layer];
+    // Seconds remain valid when the browser resamples the WAV for its audio device.
+    source.start(time, take * slotMs / 1000, slotMs / 1000);
   }
 
   click(time: number, accent: boolean) {
@@ -116,6 +139,7 @@ export class AcousticDrumKit implements DrumSoundProvider {
     }
     this.voices.clear();
     this.openHat = null;
+    for (const bank of this.samples.values()) bank.next?.fill(0);
     this.fallback?.stop();
   }
 
@@ -123,6 +147,7 @@ export class AcousticDrumKit implements DrumSoundProvider {
     this.abort.abort();
     this.stop();
     this.samples.clear();
+    this.loading.clear();
     this.fallback = null;
     this.limiter?.disconnect();
     this.trim?.disconnect();

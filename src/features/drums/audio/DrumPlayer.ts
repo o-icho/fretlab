@@ -37,7 +37,7 @@ export class DrumPlayer {
     this.settings = { ...settings, bpm: clampBpm(settings.bpm, this.bpmRange), volume: Math.max(0, Math.min(1, settings.volume)) };
     if (this.master && this.context) this.master.gain.setTargetAtTime(this.settings.volume, this.context.currentTime, 0.015);
   }
-  private async prepareAudio(generation: number) {
+  private async prepareAudio(generation: number, preview?: DrumInstrument) {
     if (!this.context) {
       this.context = new AudioContext({ latencyHint: "interactive" });
       this.master = this.context.createGain();
@@ -49,7 +49,7 @@ export class DrumPlayer {
     const context = this.context;
     if (context.state === "suspended") await context.resume();
     if (generation !== this.generation) return null;
-    if (this.kit?.prepare) await this.kit.prepare();
+    if (this.kit?.prepare) await this.kit.prepare(preview);
     if (generation !== this.generation) return null;
     if (context.state !== "running") throw new Error("Audio indisponible.");
     this.master!.gain.setValueAtTime(this.settings.volume, context.currentTime);
@@ -58,7 +58,7 @@ export class DrumPlayer {
   async preview(instrument: DrumInstrument, velocity: number) {
     if (this.disposed || this.running || velocity <= 0 || this.settings.volume === 0) return;
     const generation = ++this.generation;
-    const context = await this.prepareAudio(generation);
+    const context = await this.prepareAudio(generation, instrument);
     if (context && generation === this.generation) this.kit!.trigger(instrument, context.currentTime, velocity);
   }
   async start(): Promise<boolean> {

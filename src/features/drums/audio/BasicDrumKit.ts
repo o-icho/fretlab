@@ -15,15 +15,16 @@ export class BasicDrumKit implements DrumSoundProvider {
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
+  closeHat(time: number) {
+    for (const voice of this.voices) if (voice.instrument === "open-hat") {
+      voice.gain.gain.cancelScheduledValues(time);
+      voice.gain.gain.setTargetAtTime(0.0001, time, 0.003);
+      voice.source.stop(time + 0.02);
+    }
+  }
   trigger(instrument: DrumInstrument, time: number, velocity: number) {
     const v = Math.max(0, Math.min(1, velocity));
-    if (instrument === "closed-hat" || instrument === "open-hat") {
-      for (const voice of this.voices) if (voice.instrument === "open-hat") {
-        voice.gain.gain.cancelScheduledValues(time);
-        voice.gain.gain.setTargetAtTime(0.0001, time, 0.003);
-        voice.source.stop(time + 0.02);
-      }
-    }
+    if (instrument === "closed-hat" || instrument === "open-hat") this.closeHat(time);
     switch (instrument) {
       case "kick": this.tone(instrument, time, 150, 45, 0.3, v * 0.65); break;
       case "snare":
