@@ -84,11 +84,13 @@ export function ChordDictionary() {
                 <h2>{chord.displayName}</h2>
                 <p>{chordDescription(chord)}</p>
               </div>
-              <GuitarChordDiagram
-                position={position}
-                name={chord.displayName}
-                showFingers={showFingers}
-              />
+              <div className={styles.diagram}>
+                <GuitarChordDiagram
+                  position={position}
+                  name={chord.displayName}
+                  showFingers={showFingers}
+                />
+              </div>
               <p className={styles.playedNotes}>
                 Notes jouées <strong>{notes.map((note) => note.name).join(" – ")}</strong>
               </p>
@@ -116,7 +118,6 @@ export function ChordDictionary() {
               <ChordPlayback notes={notes} />
             </div>
             <aside className={styles.guide}>
-              <p className="eyebrow">À VOUS DE JOUER</p>
               <h3>Lire le diagramme</h3>
               <p>
                 La corde la plus grave est à gauche. Les points indiquent les
@@ -137,7 +138,7 @@ export function ChordDictionary() {
                 </div>
                 <div>
                   <dt className={styles.barreLegend}>━</dt>
-                  <dd>Barré : un doigt appuie plusieurs cordes.</dd>
+                  <dd>Un barré se joue avec un doigt sur plusieurs cordes.</dd>
                 </div>
               </dl>
               <label className={styles.fingerToggle}>

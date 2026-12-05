@@ -1,8 +1,10 @@
+.page {
+  max-width: 680px;
+}
 .panel {
   --in-tune: #83d9b5;
-  max-width: 850px;
-  margin: 0 auto 70px;
-  padding: 30px;
+  margin: 0 auto 48px;
+  padding: clamp(14px, 3vw, 28px);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -11,17 +13,17 @@
   border: 0;
   padding: 0;
   margin: 0;
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
 }
 .mode legend {
   width: 100%;
   text-align: center;
-  font-size: 10px;
+  font-size: .875rem;
   color: var(--muted);
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .mode label {
   position: relative;
@@ -37,17 +39,21 @@
   cursor: pointer;
 }
 .mode span {
-  display: block;
-  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  height: 100%;
+  text-align: center;
+  border: 1px solid var(--control-border);
   border-radius: 7px;
-  padding: 12px 18px;
+  padding: 8px 4px;
   min-height: 44px;
-  font-size: 12px;
+  font-size: .875rem;
   font-weight: 650;
 }
 .mode input:checked + span {
-  color: var(--accent);
+  color: var(--accent-hover);
   border-color: var(--accent);
+  box-shadow: inset 0 -3px var(--accent);
   background: var(--accent-soft);
 }
 .mode input:focus-visible + span {
@@ -56,10 +62,10 @@
 }
 .reading {
   text-align: center;
-  margin-top: 34px;
+  margin-top: 16px;
 }
 .detected {
-  font-size: 9px;
+  font-size: .875rem;
   letter-spacing: 2px;
   color: var(--muted);
 }
@@ -80,7 +86,7 @@
   font-size: 14px;
   color: var(--muted);
   min-height: 24px;
-  margin: 9px 0 30px;
+  margin: 4px 0 16px;
   font-variant-numeric: tabular-nums;
 }
 .gauge {
@@ -91,7 +97,7 @@
 .directions {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: .875rem;
   color: var(--muted);
 }
 .track {
@@ -135,7 +141,7 @@
   font-size: 24px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  margin: 24px 0 8px;
+  margin: 14px 0 2px;
 }
 .tuningState {
   text-align: center;
@@ -147,37 +153,38 @@
   color: var(--in-tune);
 }
 .target {
-  font-size: 12px;
+  font-size: .875rem;
   text-align: center;
   color: var(--muted);
-  margin-top: 18px;
+  margin-top: 8px;
 }
 .target strong {
   color: var(--text);
   font-weight: 600;
 }
 .strings {
-  margin-top: 26px;
+  margin-top: 16px;
   text-align: center;
   border-top: 1px solid var(--border);
-  padding-top: 20px;
+  padding-top: 12px;
 }
 .strings > p {
-  font-size: 11px;
+  font-size: .875rem;
   color: var(--muted);
   line-height: 1.8;
 }
-.strings > div {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 10px;
+.stringButtons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
   max-width: 530px;
   margin: 15px auto;
 }
 .strings button {
   background: var(--bg);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   cursor: pointer;
   min-height: 44px;
@@ -185,78 +192,81 @@
 .strings button:hover {
   border-color: var(--accent);
 }
-.strings > div button {
+.stringButtons button {
+  flex: 1 0 44px;
+  max-width: 88px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px 4px;
-  gap: 7px;
+  padding: 6px 2px;
+  gap: 2px;
 }
 .strings button > span {
   color: var(--muted);
-  font-size: 9px;
+  font-size: .875rem;
 }
 .strings strong {
   font-size: 22px;
 }
 .strings small {
-  font-size: 12px;
+  font-size: .875rem;
   color: var(--muted);
 }
 .strings .targetString {
+  box-shadow: inset 0 -3px var(--accent);
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
 }
 .strings .auto {
   color: var(--muted);
-  font-size: 11px;
+  font-size: .875rem;
   padding: 10px 15px;
 }
 .auto[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--accent);
   color: var(--accent);
   border-color: var(--accent);
 }
 .transport {
   text-align: center;
-  margin-top: 30px;
+  margin-top: 16px;
 }
-.start {
-  min-height: 56px;
-  min-width: 250px;
-  border: 0;
+.start,
+.stop {
+  min-height: 52px;
+  width: min(100%, 360px);
+  border: 1px solid transparent;
   border-radius: 8px;
   padding: 14px 22px;
   background: var(--accent);
   color: var(--bg);
-  font-size: 14px;
+  font-size: 1rem;
   font-weight: 750;
   cursor: pointer;
 }
 .start:hover {
   background: var(--accent-hover);
 }
-.transport p {
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.9;
-  min-height: 23px;
-  margin: 14px 0;
+.stop {
+  color: var(--text);
+  border-color: var(--control-border);
+  background: transparent;
 }
-.privacy {
-  text-align: center;
-  font-size: 11px;
-  line-height: 1.9;
-  color: var(--accent);
-  border-top: 1px solid var(--border);
-  padding-top: 22px;
-  margin-top: 24px;
+.stop:hover {
+  border-color: var(--accent);
+}
+.transport p {
+  font-size: .875rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 8px 0;
 }
 .help {
   text-align: center;
-  font-size: 10px;
+  font-size: .8125rem;
   color: var(--muted);
-  line-height: 1.9;
+  line-height: 1.55;
   margin-top: 14px;
 }
 .tuningPicker {
@@ -270,7 +280,8 @@
   color: var(--muted);
 }
 .tuningPicker select {
-  font: inherit;
+  font-size: 1rem;
+  max-width: 100%;
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--control-border);
@@ -286,32 +297,10 @@
   font-weight: 650;
   color: var(--accent);
 }
-@media (max-width: 520px) {
-  .panel {
-    padding: 24px 18px;
-  }
-  .mode {
-    gap: 8px;
-  }
-  .mode span {
-    padding-inline: 12px;
-    font-size: 11px;
-  }
-  .mode label {
-    flex: 1 1 calc(50% - 8px);
-    text-align: center;
-  }
-  .strings > div {
-    gap: 6px;
-  }
-  .strings strong {
-    font-size: 19px;
-  }
-  .start {
-    min-width: 0;
-    width: 100%;
-  }
-  .tuningState {
-    font-size: 12px;
-  }
+@media (max-width: 680px) {
+  .mode { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .strings strong { font-size: 19px; }
+}
+@media (max-width: 370px) {
+  .stringButtons button { flex-basis: 27%; }
 }

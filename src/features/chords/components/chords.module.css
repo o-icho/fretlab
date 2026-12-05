@@ -1,51 +1,64 @@
+.page {
+  max-width: 960px;
+}
 .workspace {
-  margin-bottom: 70px;
+  margin: 0 auto 48px;
 }
 .controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  gap: 22px;
-  padding: 26px;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: clamp(12px, 2vw, 20px);
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 12px;
 }
 .controls label {
   display: block;
-  font-size: 12px;
+  font-size: .875rem;
   font-weight: 650;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 .filter {
   min-width: 0;
 }
 .controls select {
   width: 100%;
-  height: 48px;
+  min-height: 46px;
   background: var(--bg);
   border: 1px solid var(--control-border);
   border-radius: 7px;
   color: var(--text);
-  padding: 10px 14px;
-  font: inherit;
+  padding: 8px;
+  font-size: 1rem;
 }
 .result {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
 }
 .diagramPanel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 30px;
+  padding: clamp(14px, 2vw, 24px);
   display: flex;
   flex-direction: column;
   align-items: center;
 }
+.diagram {
+  width: min(100%, 304px);
+}
 .chordHeading {
-  align-self: stretch;
-  margin-bottom: 20px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  text-align: center;
+  max-width: 100%;
 }
 .chordHeading h2 {
   font-family: var(--font-manrope), sans-serif;
@@ -56,26 +69,25 @@
   line-height: 1.2;
 }
 .chordHeading p {
-  font-size: 13px;
+  font-size: .875rem;
   color: var(--muted);
-  margin-top: 7px;
 }
 .positionNav {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 24px;
-  margin-top: 20px;
+  gap: 16px;
+  margin-top: 12px;
 }
 .playedNotes {
   text-align: center;
-  font-size: 12px;
+  font-size: .875rem;
   color: var(--muted);
-  margin-top: 12px;
+  margin-top: 6px;
 }
 .playedNotes strong {
-  display: block;
-  margin-top: 4px;
+  display: inline-block;
+  margin-left: 4px;
   color: var(--text);
   font-size: 18px;
 }
@@ -83,7 +95,7 @@
   width: 46px;
   height: 44px;
   cursor: pointer;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--bg);
   border-radius: 7px;
   color: var(--accent);
@@ -97,13 +109,13 @@
   cursor: not-allowed;
 }
 .positionNav span {
-  font-size: 12px;
+  font-size: .875rem;
   color: var(--muted);
 }
 .guide {
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 30px;
+  padding: clamp(14px, 2vw, 24px);
 }
 .guide h3 {
   font-size: 23px;
@@ -112,15 +124,15 @@
   margin-bottom: 14px;
 }
 .guide p {
-  font-size: 12px;
-  line-height: 1.9;
+  font-size: .875rem;
+  line-height: 1.6;
   color: var(--muted);
 }
 .guide dl {
-  margin: 22px 0;
+  margin: 16px 0;
   display: flex;
   flex-direction: column;
-  gap: 17px;
+  gap: 12px;
 }
 .guide dl > div {
   display: flex;
@@ -134,7 +146,7 @@
   color: var(--accent);
 }
 .guide dd {
-  font-size: 12px;
+  font-size: .875rem;
   line-height: 1.8;
   color: var(--muted);
 }
@@ -146,7 +158,7 @@
   gap: 10px;
   align-items: center;
   min-height: 44px;
-  font-size: 12px;
+  font-size: .875rem;
   cursor: pointer;
 }
 .fingerToggle input {
@@ -168,7 +180,7 @@
 }
 .guide .tuning {
   margin-top: 14px;
-  font-size: 10px;
+  font-size: .8125rem;
 }
 .empty {
   grid-column: 1/-1;
@@ -184,13 +196,13 @@
   margin-bottom: 15px;
 }
 .empty p {
-  font-size: 13px;
+  font-size: .875rem;
   color: var(--muted);
-  line-height: 1.9;
+  line-height: 1.6;
 }
 .source {
-  font-size: 10px;
-  line-height: 1.9;
+  font-size: .8125rem;
+  line-height: 1.6;
   color: var(--muted);
   margin-top: 22px;
 }
@@ -199,30 +211,7 @@
   text-underline-offset: 3px;
 }
 @media (max-width: 760px) {
-  .controls {
-    grid-template-columns: 1fr 1fr;
-    padding: 22px;
-    gap: 20px;
-  }
-  .result {
-    grid-template-columns: 1fr;
-  }
-  .diagramPanel,
-  .guide {
-    padding: 26px;
-  }
-}
-@media (max-width: 400px) {
-  .controls {
-    padding: 18px;
-    gap: 14px;
-  }
-  .controls select {
-    padding-inline: 9px;
-    font-size: 12px;
-  }
-  .diagramPanel,
-  .guide {
-    padding: 20px;
-  }
+  .result { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .diagram { max-width: 268px; }
+  .controls { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
 }

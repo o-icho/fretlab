@@ -100,19 +100,10 @@ export function ScaleVisualizer() {
       <div className={styles.controls}>
         <div className={styles.field}>
           <label htmlFor="scale-root">Fondamentale</label>
-          <select id="scale-root" value={settings.root} aria-describedby={active ? undefined : "scale-root-help"}
+          <select id="scale-root" value={settings.root}
             onChange={(event) => update({ root: event.target.value as ScaleSettings["root"], hidden: [] })}>
             {ROOTS.map((root) => <option key={root} value={root}>{root}</option>)}
           </select>
-          {!active && <p id="scale-root-help">La note de départ de votre gamme.</p>}
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="scale-kind">Gamme</label>
-          <select id="scale-kind" value={settings.scale} aria-describedby={active ? undefined : "scale-kind-help"}
-            onChange={(event) => update({ scale: event.target.value as ScaleSettings["scale"], hidden: [] })}>
-            {SCALE_DEFINITIONS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-          {!active && <p id="scale-kind-help">Choisissez les notes à explorer.</p>}
         </div>
         <div className={styles.field}>
           <label htmlFor="scale-tuning">Accordage</label>
@@ -120,49 +111,43 @@ export function ScaleVisualizer() {
             onChange={(event) => update({ tuning: event.target.value as ScaleSettings["tuning"] })}>
             {TUNINGS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
-          {!active && <p>{strings.map((string) => string.note).join(" · ")} — grave → aigu</p>}
+        </div>
+        <div className={`${styles.field} ${styles.scaleField}`}>
+          <label htmlFor="scale-kind">Gamme</label>
+          <select id="scale-kind" value={settings.scale}
+            onChange={(event) => update({ scale: event.target.value as ScaleSettings["scale"], hidden: [] })}>
+            {SCALE_DEFINITIONS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
         </div>
         {active && <FullscreenButton workspace={fullscreen} />}
       </div>
 
-      {!active && <div className={styles.toolbar}>
-        <fieldset className={styles.toggle}>
-          <legend>Affichage</legend>
-          <div>
+      <div className={styles.panel}>
+        {!active && <div className={styles.toolbar}>
+          <div className={styles.toggle} role="group" aria-label="Affichage du manche">
             <button type="button" aria-pressed={settings.display === "notes"} onClick={() => update({ display: "notes" })}>Notes</button>
             <button type="button" aria-pressed={settings.display === "intervals"} onClick={() => update({ display: "intervals" })}>Intervalles</button>
           </div>
-        </fieldset>
-      </div>}
+          <FullscreenButton workspace={fullscreen} className={styles.fullscreenButton} />
+        </div>}
 
-      <div className={styles.panel}>
         <div className={styles.summary}>
-          {!active && <>
-            <p className={styles.kicker}>VOTRE GAMME SUR LE MANCHE</p>
-            <h2>{title}</h2>
-            <p className={styles.summaryHelp}>Sélectionnez les notes à afficher sur le manche.</p>
-          </>}
           <ol className={styles.notes} aria-label="Notes à afficher sur le manche">
             {scale.notes.map((note) => (
               <li key={note.interval.label}>
                 <button type="button" className={`${styles.noteToggle} ${note.isRoot ? styles.rootNote : ""}`}
                   aria-pressed={!settings.hidden.includes(note.interval.semitones)}
-                  aria-label={`${note.name}, intervalle ${note.interval.label}${note.isRoot ? ", fondamentale" : ""}`}
                   onClick={() => toggleNote(note.interval.semitones, note.pitchClass)}>
-                  <strong>{settings.display === "notes" ? note.name : note.interval.label}</strong>
+                  <strong>{settings.display === "notes" ? note.name : note.interval.label}</strong>{" "}
                   <span>{settings.display === "notes" ? note.interval.label : note.name}</span>
+                  {note.isRoot && <span className="sr-only">, fondamentale</span>}
                 </button>
               </li>
             ))}
           </ol>
         </div>
         {active && <p className={styles.rotationHint}>Tournez le téléphone pour agrandir le manche.</p>}
-        {!active && <div className={styles.legend}>
-          <span><i className={styles.rootDot} aria-hidden="true" />Fondamentale · double cercle</span>
-        </div>}
-        {(!active || settings.hidden.length === scale.notes.length) && <p className={styles.summaryHelp}>{settings.hidden.length === scale.notes.length
-          ? "Le manche est vide. Sélectionnez une note ci-dessus pour la retrouver."
-          : "Cliquez sur une note du manche pour l’écouter."}</p>}
+        {!positions.length && <p className={styles.summaryHelp}>Le manche est vide. Sélectionnez une note ci-dessus pour la retrouver.</p>}
         {audioError && <p role="alert">Lecture audio indisponible. Réessayez en sélectionnant une note.</p>}
         <Fretboard title={`${title} — manche de guitare`} tuning={tuning} range={range} onPlay={playNote} immersive={active}
           markers={positions.map((position) => ({
@@ -170,7 +155,10 @@ export function ScaleVisualizer() {
             label: settings.display === "notes" ? position.scaleNote.name : position.scaleNote.interval.label,
             description: `Corde ${strings.length - position.stringIndex}, case ${position.fret} : ${position.scaleNote.name}, intervalle ${position.scaleNote.interval.label}${position.scaleNote.isRoot ? ", fondamentale" : ""}`,
           }))} />
-        {!active && <FullscreenButton workspace={fullscreen} className={styles.fullscreenButton} enterLabel="Plein écran du manche" />}
+        {!active && <div className={styles.legend}>
+          <span><i className={styles.rootDot} aria-hidden="true" />Fondamentale · double cercle</span>
+          <span>{strings.map((string) => string.note).join(" · ")} (grave → aigu)</span>
+        </div>}
       </div>
 
       {!active && <div className={styles.actions}>

@@ -12,6 +12,12 @@ export const metadata = pageMetadata(DEFAULT_TITLE, DEFAULT_DESCRIPTION, "/", tr
 
 const featuredIds: FeatureId[] = ["tuner", "metronome", "chordDictionary", "scales"];
 const featuredTools = featuredIds.filter(isFeatureEnabled).map(getFeatureDefinition);
+const tracks = tools.find(tool => tool.id === "backingTracks");
+const moreTools = tools.filter(tool => !featuredIds.includes(tool.id) && tool !== tracks);
+const groups = [
+  { title: "Rythme et écoute", tools: moreTools.filter(tool => tool.id === "drumMachine" || tool.id === "earTraining") },
+  { title: "Tonalité et instrument", tools: moreTools.filter(tool => tool.id !== "drumMachine" && tool.id !== "earTraining") },
+];
 
 export default function Home() {
   return (
@@ -25,7 +31,7 @@ export default function Home() {
           <div className={styles.heroCopy}>
             <h1 id="home-title">L’atelier guitare</h1>
             <p>Des outils pour l’accordage, le rythme et l’harmonie.</p>
-            <ul className={styles.featuredTools}>
+            <ul id="outils" className={styles.featuredTools} aria-label="Outils principaux">
               {featuredTools.map((tool) => (
                 <li key={tool.id}>
                   <Link href={tool.href}>
@@ -35,23 +41,35 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-            <a href="#outils" className={styles.allTools}>Tous les outils <Icon name="arrow" size={17} /></a>
+            {tracks && <Link className={styles.tracks} href={tracks.href}>
+              <Icon name={tracks.icon} size={28} />
+              <span><strong>{tracks.name}</strong><span>Accompagnements et grilles d’accords</span></span>
+              <Icon name="arrow" size={22} />
+            </Link>}
           </div>
         </Container>
       </section>
       <Container>
-        <section id="outils" className={styles.section} aria-labelledby="tools-title">
-          <h2 id="tools-title">Les outils</h2>
-          <ul className={styles.tools}>
-            {tools.map((tool) => (
-              <li key={tool.id}>
-                <Link href={tool.href}>
-                  <Icon name={tool.icon} size={34} />
-                  <span>{tool.name}</span>
-                </Link>
-              </li>
+        <section className={styles.section} aria-labelledby="tools-title">
+          <h2 id="tools-title">Autres outils</h2>
+          <div className={styles.groups}>
+            {groups.filter(group => group.tools.length > 0).map(group => (
+              <div key={group.title}>
+                <h3>{group.title}</h3>
+                <ul className={styles.tools}>
+                  {group.tools.map(tool => (
+                    <li key={tool.id}>
+                      <Link href={tool.href}>
+                        <Icon name={tool.icon} size={26} />
+                        <span>{tool.name}</span>
+                        <Icon name="arrow" size={18} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </section>
         <section className={styles.section} aria-labelledby="articles-title">
           <div className={styles.sectionHeading}>

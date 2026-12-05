@@ -15,6 +15,7 @@ import { PlayerSettingsButton, ViewButton } from "./PlayerButtons";
 import { GuitarTakePanel } from "./recording/GuitarTakePanel";
 import { MAX_PLAYBACK_RATE, MIN_PLAYBACK_RATE, TrackTransport } from "./TrackTransport";
 import { formatTrackTempo } from "./formatTempo";
+import { styleLabel } from "./filterConfig";
 import { formatTrackTime } from "./formatTrackTime";
 import styles from "./backingTracks.module.css";
 
@@ -33,6 +34,7 @@ export function BackingTrackPlayer({ track, showTrackInfo = true }: { track: Bac
   const [takeTime, setTakeTime] = useState<number | null>(null);
   const [showChart, setShowChart] = useState(false);
   const timeline = useMemo(() => playbackChords(track), [track]);
+  const firstChordIndex = useMemo(() => timeline.findIndex(chord => chord.symbol !== "N.C."), [timeline]);
   const refresh = useCallback(() => {
     const player = transport.current;
     if (!player) return;
@@ -82,6 +84,9 @@ export function BackingTrackPlayer({ track, showTrackInfo = true }: { track: Bac
   const displayTime = takeTime ?? state.time;
   const musicTime = takeTime ?? state.logicalTime;
   const chords = chordsAt(timeline, musicTime);
+  const beforeFirst = firstChordIndex >= 0 && musicTime < timeline[firstChordIndex].startMs;
+  const current = beforeFirst ? timeline[firstChordIndex] : chords.current;
+  const nextChord = beforeFirst ? timeline[firstChordIndex + 1] : chords.next;
   const canShowDiagrams = !taking && !state.playing;
   const exampleOn = !taking && state.mode === "EXAMPLE";
   const settings = <fieldset className={styles.playbackSettings} disabled={taking}>
@@ -115,58 +120,58 @@ export function BackingTrackPlayer({ track, showTrackInfo = true }: { track: Bac
     refresh();
   }
 
+  const header = <div key="header" className={styles.playerHeader}>
+    {expanded ? <div className={styles.nowPlaying}>
+      <h2>{track.title}</h2>
+      <p>{track.key} · {playingTempo} · {speedPercent} %</p>
+    </div> : track.chart && <div className={styles.viewSwitch} role="group" aria-label="Affichage des accords">
+      <button type="button" aria-pressed={!showChart} onClick={() => setShowChart(false)}>Accord en cours</button>
+      <button type="button" aria-pressed={showChart} onClick={() => setShowChart(true)}>Grille complète</button>
+    </div>}
+    <FullscreenButton workspace={fullscreen} />
+  </div>;
+  const score = showChart && track.chart
+    ? <ChordChart key="score" track={track} timeMs={musicTime} playing={taking || state.playing} allowDiagrams={canShowDiagrams} expanded={expanded} />
+    : <div key="score" className={styles.chord} aria-live="polite" aria-atomic="true">
+        {timeline.length === 0 ? <span className={styles.noChords}>Accords non disponibles</span> : current && <>
+          <span>{beforeFirst ? "Premier accord" : "Accord en cours"}</span>
+          {canShowDiagrams && (isChord(current.symbol) || parseChordName(current.symbol))
+            ? <ChordDiagramButton key={current.symbol} name={current.symbol} className={styles.chordButton}>
+                <BackingChordPositions symbol={current.symbol} />
+              </ChordDiagramButton>
+            : <strong>{current.symbol}</strong>}
+          {nextChord && <p>Suivant · <b>{nextChord.symbol}</b></p>}
+        </>}
+      </div>;
+  const seek = <div key="seek" className={styles.seek}>
+    <label className="sr-only" htmlFor={`${id}-seek`}>Position dans le morceau</label>
+    <input id={`${id}-seek`} type="range" min="0" max={track.durationMs} step="100" value={displayTime} disabled={taking || !state.ready} aria-valuetext={formatTrackTime(displayTime)} onChange={e => { transport.current?.seek(Number(e.target.value)); refresh(); }} />
+    <div className={styles.times}><span>{formatTrackTime(displayTime)}</span><span>{formatTrackTime(track.durationMs)}</span></div>
+  </div>;
+  const toolbar = <div key="toolbar" className={styles.toolbar}>
+    <button type="button" className={`${styles.tool} ${styles.play}`} disabled={taking || !state.ready} onClick={togglePlay}>
+      <span aria-hidden="true">{state.playing ? "Ⅱ" : "▶"}</span> {state.playing ? "Pause" : "Lire"}
+    </button>
+    {track.audio.exampleUrl ? <button type="button" className={styles.tool} aria-pressed={exampleOn}
+      aria-label={expanded ? "Solo de guitare" : undefined} title="Avec guitare solo" disabled={taking || !state.example}
+      onClick={() => { void transport.current?.switchMode(exampleOn ? "BACKING" : "EXAMPLE").then(refresh); refresh(); }}>
+      <span className={styles.switch} aria-hidden="true" />
+      {expanded ? "Solo" : "Avec guitare solo"}
+    </button> : !expanded && <Link className={styles.contribute} href={`/backing-tracks/${encodeURIComponent(track.slug)}/submit-example/`}>Proposer un solo</Link>}
+    {expanded && track.chart && <ViewButton showChart={showChart} onClick={() => setShowChart(value => !value)} />}
+    <GuitarTakePanel track={track} volume={volume} playbackRate={state.playbackRate} fullscreen={expanded}
+      playerPlaying={state.playing} onBegin={pause} onTransportChange={setTakeTime} />
+    <PlayerSettingsButton disabled={taking}>{settings}</PlayerSettingsButton>
+  </div>;
+  // Keep the same audio and recording controls mounted when their reading order changes.
   return <section ref={workspace} className={`${styles.player} ${expanded ? styles.expanded : ""}`} aria-label={`Lecteur : ${track.title}`}>
     <audio ref={backing} preload="metadata" /><audio ref={example} preload="metadata" />
     {showTrackInfo && !expanded && <>
-      <p className="eyebrow">{track.style ?? "ACCOMPAGNEMENT"}</p>
-      <h2>{track.title}</h2><p className={styles.meta}>{track.key} · {formatTrackTempo(track.bpm)} · {!taking && state.mode === "EXAMPLE" ? "Exemple complet" : "Backing sans lead"}</p>
+      <h2>{track.title}</h2>
+      <p className={styles.meta}>{styleLabel(track.style)} · {track.key} · {formatTrackTempo(track.bpm)}</p>
     </>}
-    <div className={styles.playerHeader}>
-      {expanded ? <div className={styles.nowPlaying}>
-        <h2>{track.title}</h2>
-        <p>{track.key} · {playingTempo} · {speedPercent} %</p>
-      </div> : track.chart && <div className={styles.viewSwitch} role="group" aria-label="Affichage des accords">
-        <button type="button" aria-pressed={!showChart} onClick={() => setShowChart(false)}>Accord en cours</button>
-        <button type="button" aria-pressed={showChart} onClick={() => setShowChart(true)}>Grille complète</button>
-      </div>}
-      <FullscreenButton workspace={fullscreen} />
-    </div>
-    {showChart && track.chart
-      ? <ChordChart track={track} timeMs={musicTime} playing={taking || state.playing} allowDiagrams={canShowDiagrams} expanded={expanded} />
-      : <div className={styles.chord} aria-live="polite" aria-atomic="true">
-          {track.chordTimeline.length === 0 ? <span className={styles.noChords}>Accords non disponibles</span> : chords.current && <>
-            <span>Accord courant</span>
-            {canShowDiagrams && (isChord(chords.current.symbol) || parseChordName(chords.current.symbol))
-              ? <ChordDiagramButton key={chords.current.symbol} name={chords.current.symbol} className={styles.chordButton}>
-                  <BackingChordPositions symbol={chords.current.symbol} />
-                </ChordDiagramButton>
-              : <strong>{chords.current.symbol}</strong>}
-            {chords.next && <p>Suivant : <b>{chords.next.symbol}</b></p>}
-          </>}
-        </div>}
-    <div className={styles.seek}>
-      <label className={expanded ? "sr-only" : undefined} htmlFor={`${id}-seek`}>Position dans le morceau</label>
-      <input id={`${id}-seek`} type="range" min="0" max={track.durationMs} step="100" value={displayTime} disabled={taking || !state.ready} aria-valuetext={formatTrackTime(displayTime)} onChange={e => { transport.current?.seek(Number(e.target.value)); refresh(); }} />
-      <div className={styles.times}><span>{formatTrackTime(displayTime)}</span><span>{formatTrackTime(track.durationMs)}</span></div>
-    </div>
     <p role="status" className={styles.message}>{state.message}</p>
-    <div className={styles.toolbar}>
-      <div className={styles.controls}>
-        <button type="button" className={`${styles.tool} ${styles.play}`} aria-label={state.playing ? "Mettre en pause" : "Lire"} disabled={taking || !state.ready} onClick={togglePlay}>
-          <span aria-hidden="true">{state.playing ? "Ⅱ" : "▶"}</span> {state.playing ? "Pause" : expanded ? "Lire" : "Play"}
-        </button>
-        {track.audio.exampleUrl ? <button type="button" className={styles.tool} aria-pressed={exampleOn}
-          aria-label={`Exemple ${exampleOn ? "ON" : "OFF"}`} disabled={taking || !state.example}
-          onClick={() => { void transport.current?.switchMode(exampleOn ? "BACKING" : "EXAMPLE").then(refresh); refresh(); }}>
-          {expanded && <span className={styles.switch} aria-hidden="true" />}
-          Exemple{!expanded && (exampleOn ? " ON" : " OFF")}
-        </button> : !expanded && <Link className={styles.contribute} href={`/backing-tracks/${encodeURIComponent(track.slug)}/submit-example/`} lang="en">Example not available · Send yours</Link>}
-      </div>
-      {!expanded && !taking && <p className={styles.help} role="status">{state.playing ? "Lecture en cours" : "Lecture en pause"} · {exampleOn ? "Version complète" : "À vous de jouer le lead"}</p>}
-      {expanded ? track.chart && <ViewButton showChart={showChart} onClick={() => setShowChart(value => !value)} /> : settings}
-      <GuitarTakePanel track={track} volume={volume} playbackRate={state.playbackRate} fullscreen={expanded}
-        playerPlaying={state.playing} onBegin={pause} onTransportChange={setTakeTime} />
-      {expanded && <PlayerSettingsButton disabled={taking}>{settings}</PlayerSettingsButton>}
-    </div>
+    {!expanded && speedPercent !== 100 && <p className={styles.speedNotice}>Lecture à {speedPercent} % · {playingTempo}</p>}
+    {expanded ? [header, score, seek, toolbar] : [toolbar, seek, header, score]}
   </section>;
 }

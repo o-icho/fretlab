@@ -9,6 +9,8 @@ export function Icon({
   style?: CSSProperties;
 }) {
   const paths: Record<string, React.ReactNode> = {
+    tracks: <><path d="M3 14v-2a9 9 0 0 1 18 0v2" /><rect x="3" y="12" width="4.5" height="8" rx="1.5" /><rect x="16.5" y="12" width="4.5" height="8" rx="1.5" /></>,
+    ear: <path d="M5 10a7 7 0 1 1 14 0c0 4.5-4.2 5-5 8.4a4.2 4.2 0 0 1-8.3-.8M9 10a3 3 0 1 1 6 0c0 2.5-3 3-3 5" />,
     strings: <><path d="M3 5h18M3 12h18M3 19h18" /><path d="M7 3v4m9 3v4m-6 3v4" strokeWidth="3" /></>,
     drums: <><ellipse cx="12" cy="8" rx="8" ry="3" /><path d="M4 8v9c0 4 16 4 16 0V8M4 12l5 7 6-8 5 6M3 2l12 5M21 2l-6 5" /></>,
     lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></>,

@@ -10,7 +10,7 @@ export const metadata = pageMetadata(
 export default function Page() {
   const fallback = featureRouteFallback("drumMachine"); if (fallback) return fallback;
   return <Container>
-    <section className="page-intro">
+    <section className="page-intro tool-intro">
       <h1>Boîte à rythmes</h1>
       <p>Cliquez sur les cases pour placer vos frappes, puis écoutez la boucle.</p>
     </section>

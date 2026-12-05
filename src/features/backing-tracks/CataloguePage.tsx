@@ -7,6 +7,7 @@ import { getBackingTrackSummaries } from "./catalogue";
 import { BACKING_TRACK_ADMIN_ENABLED } from "./config";
 import { cataloguePagePath } from "./library";
 import { getStyleCollections } from "./styleCollections";
+import styles from "./backingTracks.module.css";
 
 const title = "Backing tracks guitare avec grilles d’accords";
 const description = "Des accompagnements pour guitare classés par style, tonalité et tempo, avec une grille d’accords synchronisée et des exemples à écouter.";
@@ -26,11 +27,11 @@ export function CataloguePage({ page, genre }: { page: number; genre?: string })
   const collections = getStyleCollections(tracks);
   const collection = collections.find(item => item.id === genre);
   if (genre && !collection) notFound();
-  const heading = page === 1 ? title : `Backing tracks guitare – page ${page}`;
+  const heading = page === 1 ? "Backing tracks guitare" : `Backing tracks guitare – page ${page}`;
   return <Container>
-    <section className="page-intro">
+    <section className={styles.intro}>
       <h1>{collection?.title ?? heading}</h1>
-      <p>{collection?.description ?? "La grille d’accords défile pendant la lecture de l’accompagnement. Les versions complètes permettent aussi d’écouter la mélodie à la guitare."}</p>
+      <p>{collection?.description ?? "Grilles d’accords synchronisées et accompagnements avec ou sans guitare solo."}</p>
     </section>
     <BackingTracks key={genre ?? page} catalogue={tracks} adminEnabled={BACKING_TRACK_ADMIN_ENABLED}
       collections={collections.map(({ id, label, href }) => ({ id, label, href }))}

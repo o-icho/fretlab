@@ -56,9 +56,6 @@ export function GuitarTakePanel({ track, fullscreen = false, playbackRate, volum
   const mixUrl = useRef("");
   const savingUrl = useRef("");
 
-  // A take can finish on either side of a fullscreen transition.
-  if (!fullscreen && dialogOpen) setDialogOpen(false);
-
   const refreshInputs = useCallback(() => {
     if (!navigator.mediaDevices?.enumerateDevices) return;
     const request = Symbol();
@@ -220,15 +217,15 @@ export function GuitarTakePanel({ track, fullscreen = false, playbackRate, volum
       : phase === "recording" ? "Enregistrement en cours" : message}</p>
     {error && <p className={styles.error} role="alert">{error}</p>}
     {take && !phase && <div className={styles.mix}>
-      <h4>Votre mix</h4>
+      <h3>Votre mix</h3>
       <audio ref={attachPreview} src={take.url} controls preload="metadata" aria-label="Écouter le mix guitare et backing" onPlay={onBegin} />
       <button type="button" disabled={saving} onClick={download}>{saving ? "Export en cours…" : "Télécharger le mix"}</button>
       <p className={styles.hint}>Téléchargez la prise pour la garder après avoir quitté la page ou enregistré une nouvelle prise.</p>
     </div>}
   </>;
   const controls = <>
-    {fullscreen && result}
-    <p className={styles.hint}>La prise démarre au début du backing, à la vitesse choisie. Au micro, utilisez un casque pour éviter de capter aussi l’accompagnement.</p>
+    {result}
+    <p className={styles.hint}>La prise démarre au début du morceau, à la vitesse choisie, sans guitare solo. Au micro, un casque évite de capter l’accompagnement.</p>
     {supported === false ? <p role="status">L’enregistrement nécessite un navigateur compatible et une connexion HTTPS ou localhost.</p> : <>
       <label htmlFor={`${id}-input`}>Entrée audio</label>
       <div className={styles.inputRow}>
@@ -248,24 +245,18 @@ export function GuitarTakePanel({ track, fullscreen = false, playbackRate, volum
           <span className={phase === "recording" ? styles.stopMark : styles.recordMark} aria-hidden="true" />
           {action}
         </button>
-        {phase === "recording" && timer}
       </div>
-      {!fullscreen && result}
     </>}
   </>;
 
-  if (!fullscreen) return <section className={styles.panel} aria-labelledby={`${id}-heading`}>
-    <h3 id={`${id}-heading`}>Prise guitare</h3>
-    {controls}
-  </section>;
-
   return <>
-    <button type="button" className={styles.trigger} aria-label={phase ? action : "Prise guitare"}
+    <button type="button" className={styles.trigger} data-fullscreen={fullscreen || undefined}
+      aria-label={phase ? action : fullscreen ? "Prise guitare" : undefined}
       aria-haspopup={phase ? undefined : "dialog"} disabled={phase === "stopping"}
       title={phase ? action : "Enregistrer ou écouter une prise guitare"}
       onClick={phase ? stop : () => setDialogOpen(true)}>
       <span className={phase ? styles.stopMark : styles.recordMark} aria-hidden="true" />
-      {phase === "recording" ? timer : phase === "preparing" ? "Annuler" : phase ? "…" : "Prise"}
+      {phase === "recording" ? <>{!fullscreen && "Arrêter"} {timer}</> : phase === "preparing" ? "Annuler" : phase ? "…" : fullscreen ? "Prise" : take ? "Ma prise" : "Prise guitare"}
     </button>
     {dialogOpen && <PlayerDialog title="Prise guitare" closeLabel="Fermer la prise" placement="center" onDismiss={() => {
       preview.current?.pause();

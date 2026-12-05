@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FullscreenButton } from "@/components/FullscreenButton";
 import { useWorkspaceFullscreen } from "@/components/useWorkspaceFullscreen";
 import { SIGNATURES, isTimeSignature } from "../../domain/rhythm/meter";
@@ -15,6 +15,7 @@ import styles from "./drums.module.css";
 export function DrumMachine() {
   const fullscreen = useWorkspaceFullscreen({ orientationOnPhone: "landscape" });
   const { ref, active } = fullscreen;
+  const controls = useRef<HTMLDivElement>(null);
   const { settings, update, status, error, toggle, playback, preview } = useDrumMachine();
   const { pattern } = settings;
   const [draft, setDraft] = useState<string | null>(null);
@@ -36,14 +37,23 @@ export function DrumMachine() {
 
   return (
     <section ref={ref} className={active ? `${styles.workspace} ${styles.immersive}` : styles.workspace}
-      role={active ? "dialog" : undefined} aria-modal={active || undefined} aria-label="Éditeur de batterie">
-      <div className={styles.controls}>
+      role={active ? "dialog" : undefined} aria-modal={active || undefined} aria-label="Éditeur de batterie"
+      onFocus={event => {
+        const target = event.target;
+        if (!active || controls.current?.contains(target)) return;
+        // Let the browser scroll first, then reveal any focus covered by the sticky toolbar.
+        requestAnimationFrame(() => {
+          if (!ref.current || !controls.current || !target.matches(":focus-visible")) return;
+          const overlap = controls.current.getBoundingClientRect().bottom - target.getBoundingClientRect().top;
+          if (overlap > 0) ref.current.scrollTop -= Math.ceil(overlap) + 4;
+        });
+      }}>
+      <div ref={controls} className={styles.controls}>
         <div className={styles.transport}>
           <button type="button" className={styles.play}
-            aria-label={status === "stopped" ? "Lancer la boîte à rythmes" : "Arrêter la boîte à rythmes"}
             onClick={() => void toggle()}>
             <span aria-hidden="true">{status === "stopped" ? "▶" : "■"}</span>
-            {status === "stopped" ? "Lecture" : "Arrêter"}
+            {status === "stopped" ? "Lire" : "Arrêter"}
           </button>
         </div>
         <div className={styles.field}>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import type { BackingTrack, BackingTrackSummary } from "@/domain/music/backingTracks";
 import { BACKING_TRACK_TEMPO_RANGES } from "./filterConfig";
 import { catalogueHref, cataloguePagePath, filterOptions, queryTracks, readFilters, type TrackFilters } from "./library";
@@ -32,6 +32,7 @@ export function BackingTracks({ catalogue, adminEnabled, collections, initialGen
   const [search, setSearch] = useState("");
   const [local, setLocal] = useState<BackingTrack[] | null>(null);
   const [message, setMessage] = useState("");
+  const filterPanel = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -53,6 +54,11 @@ export function BackingTracks({ catalogue, adminEnabled, collections, initialGen
   const result = queryTracks([...catalogue, ...localTracks], filters);
   const publishedPages = queryTracks(catalogue, { page: 1 }).pages;
   const active = Boolean(filters.genre || filters.key || filters.tempoRange);
+  const filterSummary = [
+    options.styles.find(style => style.id === filters.genre)?.label,
+    options.keys.find(key => key.id === filters.key)?.label,
+    BACKING_TRACK_TEMPO_RANGES.find(range => range.id === filters.tempoRange)?.label,
+  ].filter(Boolean).join(" · ");
   const hrefFor = (next: TrackFilters) => catalogueHref(next, publishedPages, collections);
   const currentHref = hrefFor({ ...filters, page: result.page });
   const allTracksHref = cataloguePagePath(1);
@@ -64,6 +70,14 @@ export function BackingTracks({ catalogue, adminEnabled, collections, initialGen
     }
   }, [search, local, currentHref, router]);
 
+  function changeFilters(href: string) {
+    if (filterPanel.current) {
+      filterPanel.current.open = false;
+      filterPanel.current.querySelector("summary")?.focus();
+    }
+    router.push(href, { scroll: false });
+  }
+
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -72,13 +86,13 @@ export function BackingTracks({ catalogue, adminEnabled, collections, initialGen
       const value = data.get(name);
       if (typeof value === "string" && value) query.set(name, value);
     }
-    router.push(hrefFor(readFilters(query)), { scroll: false });
+    changeFilters(hrefFor(readFilters(query)));
   }
 
   return <div className={styles.workspace}>
     <Suspense fallback={null}><SearchParameters onChange={setSearch} /></Suspense>
     {collections.length > 0 && <nav className={styles.collections} aria-label="Backing tracks par style">
-      <Link href={allTracksHref} scroll={false} aria-current={!active ? "true" : undefined}>Tous les morceaux</Link>
+      <Link href={allTracksHref} scroll={false} aria-current={!active ? "true" : undefined}>Tous</Link>
       {collections.map(collection => <Link key={collection.id}
         href={hrefFor({ ...filters, genre: collection.id, page: 1 })}
         scroll={false} aria-current={filters.genre === collection.id ? "true" : undefined}>
@@ -86,42 +100,49 @@ export function BackingTracks({ catalogue, adminEnabled, collections, initialGen
       </Link>)}
     </nav>}
     {adminEnabled && <p className={styles.help}><Link href="/backing-tracks/ajouter/">Ajouter un morceau</Link></p>}
-    <form className={styles.library} key={`filters-${currentHref}`} action="/backing-tracks/" method="get" onSubmit={applyFilters}>
-      <h2>Parcourir les morceaux</h2>
-      <div className={styles.filters}>
-        <div>
-          <label htmlFor="track-genre">Style</label>
-          <select id="track-genre" name="genre" defaultValue={filters.genre ?? ""}>
-            <option value="">Tous les styles</option>
-            {options.styles.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </select>
+    <details className={styles.filterPanel} ref={filterPanel}>
+      <summary>
+        <span role="status">
+          <strong>{result.total} morceau{result.total === 1 ? "" : "x"}</strong>
+          {filterSummary && <span className={styles.filterSummary}>{filterSummary}</span>}
+        </span>
+        <span className={styles.filterToggle}>Filtres <span aria-hidden="true" className={styles.chevron} /></span>
+      </summary>
+      <form className={styles.library} key={`filters-${currentHref}`} action="/backing-tracks/" method="get" onSubmit={applyFilters}>
+        <div className={styles.filters}>
+          <div>
+            <label htmlFor="track-genre">Style</label>
+            <select id="track-genre" name="genre" defaultValue={filters.genre ?? ""}>
+              <option value="">Tous les styles</option>
+              {options.styles.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="track-key">Tonalité</label>
+            <select id="track-key" name="key" defaultValue={filters.key ?? ""}>
+              <option value="">Toutes les tonalités</option>
+              {options.keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="track-tempo">Tempo</label>
+            <select id="track-tempo" name="tempo" defaultValue={filters.tempoRange ?? ""}>
+              <option value="">Tous les tempos</option>
+              {BACKING_TRACK_TEMPO_RANGES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
+            </select>
+          </div>
         </div>
-        <div>
-          <label htmlFor="track-key">Tonalité</label>
-          <select id="track-key" name="key" defaultValue={filters.key ?? ""}>
-            <option value="">Toutes les tonalités</option>
-            {options.keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
-          </select>
+        <div className={styles.controls}>
+          <button type="submit">Appliquer les filtres</button>
+          {active && <button type="button" onClick={() => changeFilters(allTracksHref)}>Réinitialiser les filtres</button>}
         </div>
-        <div>
-          <label htmlFor="track-tempo">Tempo</label>
-          <select id="track-tempo" name="tempo" defaultValue={filters.tempoRange ?? ""}>
-            <option value="">Tous les tempos</option>
-            {BACKING_TRACK_TEMPO_RANGES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
-          </select>
-        </div>
-      </div>
-      <div className={styles.controls}>
-        <button type="submit">Appliquer les filtres</button>
-        {active && <button type="button" onClick={() => router.push(allTracksHref, { scroll: false })}>Réinitialiser les filtres</button>}
-      </div>
-    </form>
-    <p role="status" className={styles.help}>{result.total} morceau{result.total === 1 ? "" : "x"}</p>
+      </form>
+    </details>
     {message && <p role="status">{message}</p>}
     {!result.total && <div className={styles.library}>
       <p>Aucun backing track ne correspond à ces filtres.</p>
       {active
-        ? <button onClick={() => router.push(allTracksHref, { scroll: false })}>Réinitialiser les filtres</button>
+        ? <button onClick={() => changeFilters(allTracksHref)}>Réinitialiser les filtres</button>
         : <p className={styles.help}>Les premiers morceaux seront disponibles prochainement.</p>}
     </div>}
     <PublishedTrackList key={currentHref} tracks={result.items} localTracks={localTracks}>

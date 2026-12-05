@@ -103,8 +103,9 @@ continue. Commande explicite disponible : pnpm run generate:backing-tracks.
 
 ## Web et Android
 
-La bibliothèque pré-rendue reçoit les résumés du catalogue généré ; ses filtres,
-sa pagination et le bouton Écouter existants sont conservés. Le titre d'un morceau
+La bibliothèque pré-rendue reçoit les résumés du catalogue généré. Les styles
+restent accessibles par des liens et le panneau Filtres résume les critères actifs.
+Fermer le lecteur rend le focus à la carte qui l'a ouvert. Le titre d'un morceau
 publié mène aussi à /backing-tracks/<id>/, pré-généré avec generateStaticParams,
 metadata et sitemap. Le détail JSON est chargé à l'ouverture, validé contre
 son résumé, puis adapté pour le player existant.
@@ -115,8 +116,9 @@ sur Android. Aucun backend. L'ajout de contenu nécessite un nouveau build/dépl
 Web ou une nouvelle version de l'application Android.
 
 La seule horloge du player reste audio.currentTime, ramenée au temps du backing
-avec exampleOffsetMs. Play/Pause, seek, volume, switch Exemple, nettoyage audio
-et pause en arrière-plan sont inchangés. Pas d'analyse runtime.
+avec exampleOffsetMs. Avant la première entrée, le lecteur annonce le premier
+accord sans avancer cette horloge. Le bouton Avec guitare solo change de piste.
+Les réglages et la prise s'ouvrent à la demande dans les deux modes d'affichage.
 
 Le plein écran conserve les deux pistes audio et la prise guitare du lecteur.
 Sur téléphone, il demande le portrait lorsque le système le permet. Si le
@@ -147,7 +149,7 @@ Build Web : définir SITE_URL=https://fretlab.fr puis pnpm run build:secure
 pour régénérer la CSP Report-Only sur le bon export.
 
 MANUAL TEST REQUIRED : Android physique, lancement en mode avion, lecture,
-seek, switch Exemple, arrière-plan et retour. Le Web sans service worker ne
+déplacement dans le morceau, changement de piste, arrière-plan et retour. Le Web sans service worker ne
 garantit pas un premier chargement hors ligne.
 
 Pour vérifier le plein écran, ouvrir le lecteur depuis le catalogue puis depuis

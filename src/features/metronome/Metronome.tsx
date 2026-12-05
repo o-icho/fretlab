@@ -38,18 +38,73 @@ export function Metronome() {
     setDraft(null);
   }
 
+  const stepButton = (step: number) => {
+    const label = step > 0 ? `+${step}` : `−${Math.abs(step)}`;
+    return (
+      <button
+        type="button"
+        onClick={() => changeBpm(settings.bpm + step)}
+        disabled={settings.bpm === (step < 0 ? MIN_BPM : MAX_BPM)}
+        aria-label={`${label} BPM`}
+      >
+        {label}
+      </button>
+    );
+  };
+
   return (
     <section className={styles.panel} aria-label="Métronome">
-      <div
-        className={styles.tempo}
-        aria-label={`${settings.bpm} battements par minute`}
-      >
-        <strong>{settings.bpm}</strong>
-        <span>BPM</span>
+      <div className={styles.steps}>
+        <div>{stepButton(-1)}{stepButton(-5)}</div>
+        <label className={styles.numeric}>
+          <input
+            id="bpm-number"
+            type="number"
+            inputMode="numeric"
+            aria-label="Tempo en BPM"
+            min={MIN_BPM}
+            max={MAX_BPM}
+            step={1}
+            value={draft ?? settings.bpm}
+            onFocus={event => event.target.select()}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              const value = Number(event.target.value);
+              if (value >= MIN_BPM && value <= MAX_BPM) update({ bpm: value });
+            }}
+            onBlur={commitDraft}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+            }}
+          />
+          BPM
+        </label>
+        <div>{stepButton(1)}{stepButton(5)}</div>
       </div>
-      <p className={styles.unit}>
-        {signatureDescription(settings.signature)}
-      </p>
+      <input
+        id="bpm-slider"
+        aria-label="Régler le tempo"
+        aria-valuetext={`${settings.bpm} BPM`}
+        type="range"
+        min={MIN_BPM}
+        max={MAX_BPM}
+        value={settings.bpm}
+        onChange={(event) => changeBpm(Number(event.target.value))}
+      />
+      <div className={styles.signature}>
+        <label htmlFor="signature">Signature</label>
+        <select
+          id="signature"
+          value={settings.signature}
+          onChange={(event) => {
+            if (isTimeSignature(event.target.value))
+              update({ signature: event.target.value });
+          }}
+        >
+          {SIGNATURES.map((value) => <option key={value}>{value}</option>)}
+        </select>
+      </div>
+      <p className={styles.unit}>{signatureDescription(settings.signature)}</p>
       <div
         className={styles.beats}
         role="group"
@@ -75,150 +130,45 @@ export function Metronome() {
           );
         })}
       </div>
-      <div className={styles.transport}>
-        <button
-          type="button"
-          className={styles.start}
-          onClick={() => void toggle()}
-          aria-label={
-            status === "stopped"
-              ? "Démarrer le métronome"
-              : "Arrêter le métronome"
-          }
-        >
-          <span aria-hidden="true">{status === "stopped" ? "▶" : "■"}</span>
-          {status === "stopped" ? "Démarrer" : "Arrêter"}
-        </button>
+      <button
+        type="button"
+        className={styles.start}
+        onClick={() => void toggle()}
+        aria-label={
+          status === "stopped"
+            ? "Démarrer le métronome"
+            : "Arrêter le métronome"
+        }
+      >
+        <span aria-hidden="true">{status === "stopped" ? "▶" : "■"}</span>
+        {status === "stopped" ? "Démarrer" : "Arrêter"}
+      </button>
+      <div role="status" className={error ? styles.status : "sr-only"}>
+        {error || (playing ? "Métronome en lecture" : status === "starting" ? "Activation de l’audio…" : null)}
+      </div>
+      <TapTempo onTempo={changeBpm}>
         <GrooveControl bpm={settings.bpm} signature={settings.signature}
           volume={settings.volume} onOpen={stop} />
-      </div>
-      <div role="status" className={styles.status}>
-        {error ||
-          (playing
-            ? "Métronome en lecture"
-            : status === "starting"
-              ? "Activation de l’audio…"
-              : null)}
-      </div>
-      <TapTempo onTempo={changeBpm} />
-      <div className={styles.controls}>
-        <div className={styles.tempoControls}>
-          <label htmlFor="bpm-slider">
-            Tempo{" "}
-            <span>
-              {MIN_BPM}–{MAX_BPM} BPM
-            </span>
-          </label>
-          <input
-            id="bpm-slider"
-            type="range"
-            min={MIN_BPM}
-            max={MAX_BPM}
-            value={settings.bpm}
-            onChange={(event) => changeBpm(Number(event.target.value))}
-          />
-          <div className={styles.steps}>
-            <button
-              type="button"
-              onClick={() => changeBpm(settings.bpm - 5)}
-              disabled={settings.bpm === MIN_BPM}
-              aria-label="Réduire le tempo de 5 BPM"
-            >
-              −5
-            </button>
-            <button
-              type="button"
-              onClick={() => changeBpm(settings.bpm - 1)}
-              disabled={settings.bpm === MIN_BPM}
-              aria-label="Réduire le tempo de 1 BPM"
-            >
-              −1
-            </button>
-            <div className={styles.numeric}>
-              <label htmlFor="bpm-number" className={styles.srOnly}>
-                Tempo en BPM
-              </label>
-              <input
-                id="bpm-number"
-                type="number"
-                inputMode="numeric"
-                min={MIN_BPM}
-                max={MAX_BPM}
-                step={1}
-                value={draft ?? settings.bpm}
-                onChange={(event) => {
-                  setDraft(event.target.value);
-                  const value = Number(event.target.value);
-                  if (
-                    event.target.value !== "" &&
-                    value >= MIN_BPM &&
-                    value <= MAX_BPM
-                  )
-                    update({ bpm: value });
-                }}
-                onBlur={commitDraft}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    commitDraft();
-                    event.currentTarget.blur();
-                  }
-                }}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => changeBpm(settings.bpm + 1)}
-              disabled={settings.bpm === MAX_BPM}
-              aria-label="Augmenter le tempo de 1 BPM"
-            >
-              +1
-            </button>
-            <button
-              type="button"
-              onClick={() => changeBpm(settings.bpm + 5)}
-              disabled={settings.bpm === MAX_BPM}
-              aria-label="Augmenter le tempo de 5 BPM"
-            >
-              +5
-            </button>
-          </div>
-        </div>
-        <div className={styles.options}>
-          <div className={styles.signature}>
-            <label htmlFor="signature">Signature rythmique</label>
-            <select
-              id="signature"
-              value={settings.signature}
-              onChange={(event) => {
-                if (isTimeSignature(event.target.value))
-                  update({ signature: event.target.value });
-              }}
-            >
-              {SIGNATURES.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </div>
-          <label className={styles.volume} htmlFor="metronome-volume">
-            Volume <span>{Math.round(settings.volume * 100)} %</span>
-          </label>
-          <input
-            id="metronome-volume"
-            type="range"
-            min={0}
-            max={100}
-            value={Math.round(settings.volume * 100)}
-            onChange={(event) =>
-              update({ volume: Number(event.target.value) / 100 })
-            }
-          />
-        </div>
-      </div>
+      </TapTempo>
+      <details className={styles.settings}>
+        <summary>Réglages · Volume {Math.round(settings.volume * 100)} %</summary>
+        <label className={styles.volume} htmlFor="metronome-volume">
+          Volume <span>{Math.round(settings.volume * 100)} %</span>
+        </label>
+        <input
+          id="metronome-volume"
+          aria-valuetext={`${Math.round(settings.volume * 100)} %`}
+          type="range"
+          min={0}
+          max={100}
+          value={Math.round(settings.volume * 100)}
+          onChange={(event) =>
+            update({ volume: Number(event.target.value) / 100 })
+          }
+        />
+      </details>
       <p className={styles.note}>
-        Données de tempo des morceaux :{" "}
-        <a href="https://getsongbpm.com/">GetSongBPM</a>.
+        Données de tempo fournies par <a href="https://getsongbpm.com/">GetSongBPM</a>
       </p>
     </section>
   );

@@ -20,10 +20,10 @@
   display: block;
   margin-bottom: 6px;
   color: var(--text);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
 }
-.field label span { color: var(--muted); font-size: 11px; font-weight: 500; }
+.field label span { color: var(--muted); font-size: 13px; font-weight: 500; }
 .workspace select, .tempo, .rename input {
   min-height: 44px;
   border: 1px solid var(--control-border);
@@ -97,7 +97,7 @@
 .gridHeading h2 { font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.2; }
 .gridHeading p, .gridFoot p, .saveRow span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.55;
 }
 .gridHeading p { margin-top: 4px; }
@@ -116,7 +116,7 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 12px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 .grid thead th {
@@ -175,7 +175,11 @@
   font-weight: 700;
 }
 .lane[aria-pressed="true"] .mute { background: var(--text); color: var(--bg); }
-.grid tr[data-muted] .pad { opacity: .5; }
+.grid tr[data-muted] .pad[data-state]:not([data-state="Silence"]) span {
+  background: var(--surface);
+  color: var(--muted);
+  border-style: dashed;
+}
 .pad {
   display: grid;
   place-items: stretch;
@@ -191,7 +195,7 @@
 .pad span {
   display: grid;
   place-items: center;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
   background: var(--surface);
   color: var(--bg);
@@ -202,6 +206,10 @@
 .pad[data-ghost] span { background: color-mix(in srgb, var(--lane-color) 55%, var(--bg)); font-size: 7px; }
 .grid td[data-playing], .grid th[aria-current="step"] { background: var(--accent-soft); }
 .grid td[data-playing] .pad span { border-color: var(--text); }
+.grid .pad:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
 .grid th[aria-current="step"] { box-shadow: inset 0 2px var(--accent); color: var(--accent); }
 @media (hover: hover) {
   .pad:hover span, .lane:hover .mute { border-color: var(--text); }
@@ -245,7 +253,7 @@
   .gridPanel { padding: 14px 8px; }
   .gridHeading, .gridFoot { padding-inline: 5px; }
   .gridHeading h2 { font-size: 23px; }
-  .grid th:first-child { width: 116px; min-width: 116px; padding-inline: 3px; }
+  .grid th:first-child { width: 120px; min-width: 120px; padding-inline: 3px; }
   .grid td, .pad { min-width: 44px; }
   .saveRow { padding: 10px 14px; }
   .moreFields { grid-template-columns: 1fr; }
@@ -313,10 +321,15 @@
   .immersive .gridHeading h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .immersive .gridHeading > div:first-child { flex: 1; min-width: 0; }
   .immersive .grid thead th { height: 24px; }
+  .immersive .grid { font-size: 12px; }
   .immersive .grid th:first-child { min-width: 108px; width: 108px; padding-inline: 3px; }
 }
 
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 600px) and (max-width: 740px) {
+  .immersive .controls {
+    grid-template-columns: minmax(58px, .7fr) minmax(104px, 1.1fr) minmax(76px, .8fr) minmax(0, 1.6fr) minmax(76px, .9fr) minmax(65px, .75fr);
+  }
+  .immersive .controls .secondary, .immersive .controls label { font-size: 14px; }
   .immersive .play span, .immersive .fullscreenButton svg { display: none; }
   .immersive .controls label span {
     position: absolute;

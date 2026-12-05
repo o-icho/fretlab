@@ -70,7 +70,7 @@
 }
 
 .featuredTools svg,
-.allTools {
+.tracks svg {
   color: var(--accent);
 }
 
@@ -80,18 +80,34 @@
   background: color-mix(in srgb, var(--surface) 90%, var(--accent));
 }
 
-.allTools {
-  display: inline-flex;
+.tracks {
+  display: flex;
   align-items: center;
-  min-height: 44px;
-  margin-top: 8px;
-  gap: 8px;
-  font-weight: 650;
+  margin-top: 12px;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent));
+  line-height: 1.35;
 }
-
-.allTools:hover {
-  text-decoration: underline;
-  text-underline-offset: .2em;
+.tracks strong {
+  display: block;
+  font-size: clamp(17px, 1.4vw, 20px);
+}
+.tracks span span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.tracks svg:last-child,
+.tools svg:last-child {
+  margin-left: auto;
+}
+.tracks:hover,
+.tracks:focus-visible {
+  background: color-mix(in srgb, var(--surface) 78%, var(--accent));
 }
 
 .section {
@@ -105,11 +121,19 @@
   letter-spacing: -.025em;
 }
 
-.tools {
+.groups {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: clamp(16px, 3vw, 48px);
-  margin: 16px 0 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px clamp(24px, 4vw, 64px);
+  margin-top: 24px;
+}
+.groups h3 {
+  font-size: .9375rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+.tools {
+  margin: 4px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -126,7 +150,7 @@
   gap: 12px;
   padding-block: 16px;
   border-bottom: 1px solid var(--border);
-  font-size: clamp(16px, 1.6vw, 23px);
+  font-size: clamp(16px, 1.4vw, 20px);
   font-weight: 750;
   line-height: 1.35;
 }
@@ -154,10 +178,6 @@
   text-decoration: underline;
 }
 
-@media (max-width: 870px) {
-  .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 @media (max-width: 700px) {
   .photo {
     width: 100%;
@@ -168,10 +188,10 @@
 
   .featuredTools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .featuredTools a { gap: 8px; padding: 12px; }
+  .tracks { padding: 12px; gap: 10px; }
+  .groups { grid-template-columns: 1fr; margin-top: 16px; }
 }
 
 @media (max-width: 500px) {
-  .tools { grid-template-columns: 1fr; margin-top: 10px; }
   .tools a { padding-block: 12px; }
-  .tools a svg { width: 28px; height: 28px; }
 }

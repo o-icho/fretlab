@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAudioPause } from "@/features/audio/useAudioPause";
 import { METRONOME_BPM_RANGE, type BpmRange } from "@/domain/rhythm/tempo";
 import { emptyTapSequence, estimateTapTempo, recordTap, TAP_RESET_MS } from "./tapTempo";
 import styles from "./metronome.module.css";
 
-export function TapTempo({ onTempo, range = METRONOME_BPM_RANGE }: { onTempo: (bpm: number) => void; range?: BpmRange }) {
+export function TapTempo({ onTempo, range = METRONOME_BPM_RANGE, children }: { onTempo: (bpm: number) => void; range?: BpmRange; children?: ReactNode }) {
   const sequence = useRef(emptyTapSequence());
   const [current, setCurrent] = useState(emptyTapSequence);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -33,40 +33,36 @@ export function TapTempo({ onTempo, range = METRONOME_BPM_RANGE }: { onTempo: (b
   const estimate = estimateTapTempo(current, range);
   const applied = estimate.stable && estimate.inRange;
   const message = current.lastTap === null
-    ? "Tapez au moins 5 pulsations régulières."
+    ? "Sur TAP, marquez au moins 5 pulsations régulières."
     : estimate.bpm === null
       ? `${current.intervals.length + 1} / 5 frappes minimum · continuez à taper.`
       : !estimate.stable
-        ? "Rythme irrégulier : continuez à taper pour stabiliser le tempo."
+        ? "Continuez à taper pour stabiliser le tempo."
         : !estimate.inRange
           ? `Tempo mesuré hors de la plage ${range.min}–${range.max} BPM. Le tempo actuel est conservé.`
           : "Tempo appliqué automatiquement.";
 
   return (
     <div className={styles.tapTempo}>
-      <button
-        type="button"
-        className={styles.tapButton}
-        aria-label="TAP : taper le tempo"
-        aria-describedby="tap-help"
-        onClick={tap}
-        onKeyDown={(event) => {
-          // Native click handles pointer, touch and keyboard exactly once.
-          if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
-        }}
-      >
-        TAP
-      </button>
-      <div className={styles.tapInfo}>
-        <p className={styles.tapTitle}>Tap Tempo</p>
-        <div role="status" aria-atomic="true" className={applied ? styles.tapApplied : undefined}>
-          <p className={styles.tapReading}>
-            <strong className={styles.tapValue}>{estimate.bpm ?? "—"}</strong>
-            <span className={styles.tapUnit}>BPM</span>
-          </p>
-          <p className={styles.tapMessage}>{estimate.bpm !== null && !estimate.stable ? "Estimation · " : ""}{message}</p>
-        </div>
-        <p id="tap-help">Tapez la pulsation affichée ci-dessus. Après 2,5 s de pause, une nouvelle séquence commence. Bouton sélectionné : Entrée ou Espace.</p>
+      <div className={styles.tapActions}>
+        <button
+          type="button"
+          className={styles.tapButton}
+          aria-label="TAP : taper le tempo"
+          aria-describedby="tap-help"
+          onClick={tap}
+          onKeyDown={(event) => {
+            // Native click handles pointer, touch and keyboard exactly once.
+            if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+          }}
+        >
+          TAP
+        </button>
+        {children}
+      </div>
+      <div id="tap-help" role="status" aria-atomic="true" className={applied ? styles.tapApplied : undefined}>
+        {estimate.bpm !== null && <strong>{estimate.bpm} BPM · </strong>}
+        {message}
       </div>
     </div>
   );

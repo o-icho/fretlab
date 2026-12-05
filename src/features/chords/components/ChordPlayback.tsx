@@ -20,7 +20,7 @@ export function ChordPlayback({ notes }: { notes: readonly GuitarNote[] }) {
           value={mode}
           onChange={event => setMode(event.target.value as PlaybackMode)}
         >
-          <option value="together">Notes ensemble</option>
+          <option value="together">Ensemble</option>
           <option value="arpeggio">Note par note</option>
         </select>
       </label>
@@ -73,7 +73,7 @@ function PlayButton({ notes, mode }: { notes: readonly GuitarNote[]; mode: Playb
         onClick={playing ? stop : play}
       >
         <span aria-hidden="true">{playing ? "■" : "▶"}</span>
-        {playing ? "Arrêter le son" : "Écouter l’accord"}
+        {playing ? "Arrêter" : "Écouter"}<span className="sr-only">{playing ? " le son" : " l’accord"}</span>
       </button>
       {error && <p role="alert">Lecture impossible. Vérifiez le son de votre appareil et réessayez.</p>}
     </>

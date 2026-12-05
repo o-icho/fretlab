@@ -83,7 +83,15 @@ export function PatternGrid({ selected: pattern, playback, onCycle, onMute, onCh
           onClick={() => onChangeBars(pattern.bars - 1)}>−</button>
       </div>
     </div>
-    <div className={styles.gridScroll} role="region" aria-label={`Grille, mesure ${bar + 1}`}>
+    <div className={styles.gridScroll} role="region" aria-label={`Grille, mesure ${bar + 1}`}
+      onFocus={event => {
+        // Native focus scrolling does not account for the sticky instrument column.
+        const cell = event.target.closest("td");
+        const instrument = cell?.parentElement?.querySelector("th");
+        if (!cell || !instrument) return;
+        const overlap = instrument.getBoundingClientRect().right - cell.getBoundingClientRect().left;
+        if (overlap > 0) event.currentTarget.scrollLeft -= Math.ceil(overlap);
+      }}>
       <table className={styles.grid} ref={table}>
         <caption className={styles.srOnly}>Grille de batterie. Les flèches déplacent le curseur. Entrée ou Espace change la frappe.</caption>
         <thead><tr><th scope="col">Instrument</th>

@@ -31,7 +31,7 @@ export function PlayerDialog({ title, closeLabel, onDismiss, children, placement
     onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
     <div className={styles.content}>
       <div className={styles.heading}>
-        <h3 id={heading}>{title}</h3>
+        <h2 id={heading}>{title}</h2>
         <button type="button" aria-label={closeLabel} onClick={() => dialog.current?.close()}>×</button>
       </div>
       {children}

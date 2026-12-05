@@ -4,64 +4,53 @@
 }
 .controls {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
-  padding: 26px;
+  grid-template-columns: minmax(130px, .6fr) minmax(150px, 1fr) minmax(230px, 1.45fr);
+  gap: 12px 16px;
+  padding: 16px 20px;
   border: 1px solid var(--border);
   background: var(--surface);
-  border-radius: 12px;
+  border-radius: 12px 12px 0 0;
 }
 .field {
   min-width: 0;
 }
-.field label, .toggle legend {
+.field label {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
 }
 .field select {
   width: 100%;
-  min-height: 48px;
-  padding: 10px 12px;
+  min-height: 44px;
+  padding: 8px 10px;
   border: 1px solid var(--control-border);
   border-radius: 7px;
   background: var(--bg);
   color: var(--text);
   font: inherit;
-  font-size: 14px;
-}
-.field p {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.8;
-  margin-top: 10px;
+  font-size: 16px;
 }
 .toolbar {
   display: flex;
-  align-items: flex-start;
-  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   flex-wrap: wrap;
-  margin: 28px 0;
+  margin-bottom: 12px;
 }
 .toggle {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-.toggle > div {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--border);
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--control-border);
   border-radius: 9px;
-  background: var(--surface);
+  background: var(--bg);
 }
-.toolbar button,
+.toggle button,
 .actions button {
   min-height: 44px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   padding: 10px 16px;
   background: var(--surface);
@@ -70,18 +59,16 @@
   font-weight: 650;
   cursor: pointer;
 }
-.toolbar button:hover,
+.toggle button:hover,
 .actions button:hover {
   border-color: var(--accent);
 }
-.panel > .fullscreenButton {
+.toolbar .fullscreenButton {
   display: none;
 }
 @media (max-width: 600px), (max-width: 960px) and (max-height: 600px) {
-  .panel > .fullscreenButton {
+  .toolbar .fullscreenButton {
     display: inline-flex;
-    width: 100%;
-    margin-top: 24px;
   }
 }
 .toggle button {
@@ -92,39 +79,30 @@
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: .25em;
 }
 .panel {
   min-width: 0;
-  padding: 30px;
+  padding: 16px 20px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
   background: var(--surface);
-}
-.kicker {
-  font-size: 10px;
-  letter-spacing: 1.8px;
-  font-weight: 750;
-  color: var(--accent);
-  margin-bottom: 12px;
-}
-.summary h2 {
-  font-size: clamp(23px, 3vw, 34px);
-  line-height: 1.3;
-  letter-spacing: -0.8px;
 }
 .summaryHelp {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.8;
   margin-top: 10px;
 }
 .notes {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   list-style: none;
   padding: 0;
-  margin: 24px 0 0;
+  margin: 0;
 }
 .noteToggle {
   display: inline-flex;
@@ -168,7 +146,7 @@
   font-size: 16px;
 }
 .notes span {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 .rootNote[aria-pressed="true"] {
@@ -179,8 +157,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 14px 24px;
-  margin: 28px 0 24px;
-  font-size: 12px;
+  margin: 12px 4px 0;
+  font-size: 14px;
   color: var(--muted);
 }
 .legend > span {
@@ -215,7 +193,7 @@
 .share > span {
   display: block;
   max-width: 320px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.8;
   color: var(--muted);
   margin-top: 10px;
@@ -249,32 +227,45 @@
   color: var(--muted);
   margin-bottom: 50px;
 }
-@media (max-width: 900px) {
+@media (max-width: 700px) {
   .controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: 8px 12px;
+    padding: 12px;
+  }
+  .workspace:not(.immersive) .scaleField {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 540px) {
-  .controls {
-    gap: 20px;
-    padding: 20px;
-    grid-template-columns: 1fr;
-  }
-  .field select {
-    font-size: 16px;
-  }
   .panel {
-    padding: 20px 16px;
+    padding: 10px;
   }
-  .toolbar {
-    gap: 20px;
+  .toggle button, .toolbar .fullscreenButton[type="button"] {
+    font-size: 14px;
+    padding-inline: 8px;
+    gap: 4px;
   }
   .notes {
-    gap: 8px;
+    gap: 5px;
   }
   .noteToggle {
-    padding: 8px 12px;
+    min-width: 44px;
+    gap: 4px;
+    padding: 5px;
+    justify-content: center;
   }
+}
+@media (max-width: 360px) {
+  .toolbar .fullscreenButton svg { display: none; }
+  .toggle button { padding-inline: 6px; }
+  .workspace:not(.immersive) .noteToggle {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0 3px;
+    line-height: 1.1;
+  }
+  .workspace:not(.immersive) .noteToggle span { grid-column: 1 / -1; }
 }
 
 :global(html):has(.workspace.immersive) {
@@ -301,7 +292,7 @@
   top: 0;
   z-index: 1;
   flex: none;
-  grid-template-columns: minmax(85px, .7fr) minmax(0, 1.45fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(105px, .7fr) minmax(0, 1fr) minmax(0, 1.45fr) auto;
   align-items: end;
   gap: 8px;
   padding: max(6px, var(--safe-area-inset-top, env(safe-area-inset-top))) 0 6px;
@@ -354,7 +345,7 @@
 }
 @media (max-width: 600px) and (orientation: portrait) {
   .immersive .controls {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(0, 1fr) minmax(120px, .65fr);
   }
   .rotationHint {
     display: block;
@@ -362,4 +353,5 @@
     color: var(--muted);
     font-size: 13px;
   }
+  .immersive .notes { flex-wrap: wrap; }
 }

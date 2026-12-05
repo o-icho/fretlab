@@ -14,3 +14,7 @@
   width: 1.05em;
   height: 1.05em;
 }
+
+@media (max-width: 380px) {
+  .wordmark { font-size: 1.55rem; }
+}

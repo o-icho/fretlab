@@ -47,8 +47,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
   return (
     <Container>
-      <header className="page-intro">
-        <nav aria-label="Navigation dans les backing tracks" className="mb-4 flex flex-wrap items-center gap-x-3 text-muted">
+      <header className={styles.intro}>
+        <nav aria-label="Navigation dans les backing tracks" className="mb-2 flex flex-wrap items-center gap-x-3 text-muted">
           <Link className="py-2 underline underline-offset-4" href="/backing-tracks/">Tous les backing tracks</Link>
           {collection && <>
             <span aria-hidden="true">/</span>
@@ -58,8 +58,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         <h1>{track.title}</h1>
         <p>
           {track.style && <>{styleLabel(track.style)} · </>}
-          {key}{key !== track.key && ` (${track.key})`} · {formatTrackTempo(track.bpm)}<br />
-          Accompagnement sans guitare solo{track.exampleUrl && " et version complète avec guitare"}.
+          {key}{key !== track.key && ` (${track.key})`} · {formatTrackTempo(track.bpm)}
         </p>
         {firstChords.length > 0 && <div>
           <span className="text-muted">Premiers accords</span>{" "}

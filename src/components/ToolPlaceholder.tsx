@@ -6,8 +6,7 @@ import { tools, type Tool } from "@/lib/content";
 export function ToolPlaceholder({ tool }: { tool: Tool }) {
   return (
     <Container>
-      <section className="page-intro">
-        <p className="eyebrow">LA BOÎTE À OUTILS / {tool.number}</p>
+      <section className="page-intro tool-intro">
         <h1>{tool.name}</h1>
         <p>{tool.description}</p>
       </section>

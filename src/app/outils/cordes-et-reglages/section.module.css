@@ -1,12 +1,12 @@
 .section {
   max-width: 1040px;
-  padding-block: clamp(18px, 3vw, 40px) clamp(44px, 7vw, 88px);
+  padding-block: clamp(8px, 1vw, 16px) clamp(44px, 7vw, 88px);
 }
 
 .heading { margin-bottom: clamp(18px, 2.6vw, 32px); }
 .heading h1 {
-  font: 800 clamp(42px, 5.7vw, 76px)/1.04 var(--font-display);
-  letter-spacing: -.03em;
+  font: 800 clamp(2rem, 4vw, 3.25rem)/1.1 var(--font-display);
+  letter-spacing: -.012em;
 }
 
 .back {
@@ -80,6 +80,7 @@
 
 .toolNav {
   display: flex;
+  flex-wrap: wrap;
   gap: clamp(14px, 3vw, 30px);
   border-bottom: 1px solid var(--border);
   margin-bottom: clamp(18px, 2.5vw, 28px);

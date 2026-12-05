@@ -59,9 +59,14 @@ déjà calculés. Le SVG horizontal est réutilisable, sans parsing ni règles
 harmoniques. Le diagramme vertical d’accords conserve son rendu propre.
 Les cordes graves sont en bas, la case 0 représente la corde à vide, les
 fondamentales ont un double cercle et une description textuelle. Sur téléphone,
-le bouton « Plein écran du manche » se trouve juste sous le manche.
-Le défilement est limité au manche et utilisable au clavier. Le manche complet
-va de 0 à 24.
+le bouton « Plein écran » se trouve au-dessus du manche. En paysage, 18 positions
+sont visibles. En portrait, leur nombre s’adapte à la largeur pour préserver
+la lisibilité si la rotation est indisponible. Le manche complet va de 0 à 24.
+
+Tab entre sur une seule note puis quitte le manche. Les flèches gauche et droite
+parcourent les notes visibles d’une corde. Haut et bas rejoignent la note la
+plus proche sur la corde suivante. Début et Fin vont aux extrémités de la corde.
+Entrée ou Espace joue la note sélectionnée.
 
 Les futurs presets de positions pourront fournir des zones au même renderer.
 Les nouveaux accordages pourront enrichir le catalogue TUNINGS. Aucun moteur

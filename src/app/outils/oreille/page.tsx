@@ -2,13 +2,19 @@ import { Container } from "@/components/Container";
 import { featureRouteFallback } from "@/config/requireFeature";
 import { pageMetadata } from "@/lib/metadata";
 import { EarTraining } from "@/features/ear-training/EarTraining";
+import styles from "@/features/ear-training/ear-training.module.css";
 
 export const metadata = pageMetadata("Test de l’oreille : accords et intervalles", "Entraînez votre oreille musicale : écoutez des accords et des intervalles dans la tonalité de votre choix, puis révélez la réponse.", "/outils/oreille");
 export default function Page() {
   const fallback = featureRouteFallback("earTraining"); if (fallback) return fallback;
   return <Container>
-    <section className="page-intro"><p className="eyebrow">LA BOÎTE À OUTILS / 09</p><h1>Entraînez votre oreille</h1><p>Reconnaissez les accords et les intervalles, une écoute à la fois.</p></section>
+    <section className="page-intro tool-intro"><h1>Entraînez votre oreille</h1><p>Reconnaissez les accords et les intervalles, une écoute à la fois.</p></section>
     <EarTraining />
-    <section className="page-intro"><h2>Un peu d’écoute, chaque jour</h2><p>Écoutez sans regarder la réponse, chantez les notes, puis vérifiez votre intuition. La tonalité désigne ici la fondamentale de l’accord ou la première note de l’intervalle, sans restriction de mode. Les accords de trois et quatre notes sont mélangés, sans renversement. Les intervalles vont de l’unisson à l’octave dans les deux sens. Écoutez note par note pour reconnaître le sens, ou les notes ensemble pour travailler leur couleur. Chaque tirage est indépendant : une répétition est possible.</p></section>
+    <section className={styles.guide}>
+      <h2>Un peu d’écoute, chaque jour</h2>
+      <p>Chantez les notes avant de révéler la réponse. L’écoute note par note aide à reconnaître le sens d’un intervalle. Jouées ensemble, les notes font ressortir sa couleur.</p>
+      <p>Pour les accords, la tonalité choisie donne la fondamentale. L’exercice propose des accords de trois ou quatre notes sans renversement.</p>
+      <p>Pour les intervalles, la tonalité donne la première note. Les écarts vont de l’unisson à l’octave. Deux tirages consécutifs peuvent donner le même résultat.</p>
+    </section>
   </Container>;
 }

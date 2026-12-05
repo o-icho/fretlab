@@ -14,8 +14,7 @@ export default function Page() {
   const fallback = featureRouteFallback("chordProgressions"); if (fallback) return fallback;
   return (
     <Container>
-      <section className="page-intro">
-        <p className="eyebrow">LA BOÎTE À OUTILS / 06</p>
+      <section className="page-intro tool-intro">
         <h1>Générateur de progressions d’accords</h1>
         <p>Un point de départ musical pour composer, improviser et explorer.</p>
       </section>

@@ -16,10 +16,9 @@ export default function Page() {
   const fallback = featureRouteFallback("scales"); if (fallback) return fallback;
   return (
     <Container>
-      <section className="page-intro">
-        <p className="eyebrow">LA BOÎTE À OUTILS / 05</p>
-        <h1>Visualiseur de gammes guitare</h1>
-        <p>Repérez les notes de votre gamme, partout sur le manche.</p>
+      <section className="page-intro tool-intro">
+        <h1>Visualiseur de gammes</h1>
+        <p>Choisissez les notes à afficher, puis jouez-les sur le manche.</p>
       </section>
       <Suspense fallback={<div className={styles.loading} role="status">Chargement du manche…</div>}>
         <ScaleVisualizer />

@@ -1,94 +1,88 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Container } from "./Container";
 import { Icon } from "./Icon";
-import { tools, toolHref } from "@/lib/content";
+import { tools } from "@/lib/content";
 import { Brand } from "./Brand";
+const tracks = tools.find(tool => tool.id === "backingTracks");
+const otherTools = tools.filter(tool => tool !== tracks);
+
 export function Header() {
   const path = usePathname().replace(/\/+$/, "") || "/";
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const navigation = useRef<HTMLElement>(null);
+  const dropdown = useRef<HTMLDetailsElement>(null);
+  const close = useCallback(() => {
+    setOpen(false);
+    if (dropdown.current) dropdown.current.open = false;
+  }, []);
+  useEffect(() => {
+    function dismissOutside(event: Event) {
+      if (event.target instanceof Node && !navigation.current?.contains(event.target)) close();
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("focusin", dismissOutside);
+    };
+  }, [close]);
   return (
-    <header
-      className="site-header"
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && open) {
-          setOpen(false);
-          menuButton.current?.focus();
-        }
-      }}
-    >
+    <header className="site-header">
       <Container className="header-inner">
-        <Link href="/" aria-label="FretLab, accueil" onClick={() => setOpen(false)}>
+        <Link href="/" aria-label="FretLab, accueil" onClick={close}>
           <Brand />
         </Link>
-        <button
-          ref={menuButton}
-          className="mobile-toggle"
-          aria-expanded={open}
-          aria-controls="main-nav"
-          onClick={() => setOpen(!open)}
-        >
-          {open ? "Fermer" : "Menu"}
-          <Icon name="chevron" size={16} />
-        </button>
         <nav
-          id="main-nav"
+          ref={navigation}
+          className="header-nav"
           aria-label="Navigation principale"
-          className={open ? "main-nav is-open" : "main-nav"}
+          onKeyDown={event => {
+            if (event.key !== "Escape") return;
+            if (open && menuButton.current?.offsetWidth) menuButton.current.focus();
+            else if (dropdown.current?.open) dropdown.current.querySelector("summary")?.focus();
+            close();
+          }}
         >
-          <details
-            className="tools-menu"
-            onKeyDown={(e) => {
-              if (e.key === "Escape") e.currentTarget.open = false;
-            }}
+          {tracks && <Link href={tracks.href} className="header-tracks"
+            aria-current={path === tracks.href ? "page" : path.startsWith(tracks.href + "/") ? "location" : undefined}
+            onFocus={close} onClick={close}>{tracks.name}</Link>}
+          <button
+            ref={menuButton}
+            className="mobile-toggle"
+            aria-expanded={open}
+            aria-controls="main-nav"
+            onClick={() => open ? close() : setOpen(true)}
           >
-            <summary className={path.startsWith("/outils") ? "active" : ""}>
-              Outils <Icon name="chevron" size={14} />
-            </summary>
-            <div className="tools-dropdown">
-              {tools.map((tool) => (
-                <Link
-                  key={tool.slug}
-                  href={toolHref(tool.slug)}
-                  aria-current={
-                    path === toolHref(tool.slug).replace(/\/$/, "") ? "page" : undefined
-                  }
-                  onClick={(e) => {
-                    setOpen(false);
-                    const details = e.currentTarget.closest("details");
-                    if (details) details.open = false;
-                  }}
-                >
-                  <Icon name={tool.icon} size={18} />
-                  {tool.name}
-                </Link>
-              ))}
-            </div>
-          </details>
-          <Link
-            href="/articles"
-            aria-current={path === "/articles" ? "page" : undefined}
-            onClick={() => setOpen(false)}
-          >
-            Articles
-          </Link>
-          <Link
-            href="/suggestions/"
-            aria-current={path === "/suggestions" ? "page" : undefined}
-            onClick={() => setOpen(false)}
-          >
-            Suggestions
-          </Link>
-          <Link
-            href="/a-propos"
-            aria-current={path === "/a-propos" ? "page" : undefined}
-            onClick={() => setOpen(false)}
-          >
-            À propos
-          </Link>
+            {open ? "Fermer" : "Menu"}
+            <Icon name="chevron" size={16} />
+          </button>
+          <div id="main-nav" className={open ? "main-nav is-open" : "main-nav"}>
+            <details ref={dropdown} className="tools-menu"
+              onBlur={event => {
+                if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget))
+                  event.currentTarget.open = false;
+              }}>
+              <summary className={path.startsWith("/outils") ? "active" : ""}>
+                Outils <Icon name="chevron" size={14} />
+              </summary>
+              <div className="tools-dropdown">
+                {otherTools.map(tool => (
+                  <Link key={tool.slug} href={tool.href} onClick={close}
+                    aria-current={path === tool.href ? "page" : undefined}>
+                    <Icon name={tool.icon} size={20} />
+                    {tool.name}
+                  </Link>
+                ))}
+              </div>
+            </details>
+            <Link href="/articles" aria-current={path === "/articles" ? "page" : undefined} onClick={close}>Articles</Link>
+            <Link href="/suggestions/" aria-current={path === "/suggestions" ? "page" : undefined} onClick={close}>Suggestions</Link>
+            <Link href="/a-propos" aria-current={path === "/a-propos" ? "page" : undefined} onClick={close}>À propos</Link>
+          </div>
         </nav>
       </Container>
     </header>

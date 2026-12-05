@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { isFeatureHrefEnabled } from "@/config/features";
@@ -18,6 +18,16 @@ import styles from "./tuner.module.css";
 
 type InstrumentMode = "guitar" | "bass-4" | "bass-5";
 type TunerMode = "chromatic" | InstrumentMode;
+
+// Announce a stable pitch and direction once, without reading every cent change.
+function PitchAnnouncement({ reading }: { reading: string }) {
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setMessage(reading), 450);
+    return () => clearTimeout(timer);
+  }, [reading]);
+  return <span className="sr-only" role="status" aria-atomic="true">{message}</span>;
+}
 
 export function TunerFromQuery() {
   const query = useSearchParams();
@@ -110,80 +120,100 @@ export function Tuner({ initialInstrument, initialTuning, initialQuery }: {
           </select>
         </label>
       )}
-      <div className={styles.reading}>
-        <p className={styles.detected}>NOTE DÉTECTÉE</p>
-        <div className={styles.note}>
-          {note ? (
-            <>
-              {note.note}
-              <span>{note.octave}</span>
-            </>
-          ) : (
-            "—"
-          )}
-        </div>
-        <p className={styles.frequency}>
-          {frequency === null
-            ? "Jouez une corde à la fois"
-            : `${frequency.toFixed(1)} Hz`}
+      <div className={styles.transport}>
+        <button
+          type="button"
+          className={status === "stopped" ? styles.start : styles.stop}
+          onClick={() => void toggle()}
+        >
+          {status === "stopped" ? "Activer le microphone" : "Arrêter le microphone"}
+        </button>
+        <p role="status">
+          {error ||
+            (status === "starting"
+              ? "Autorisez le microphone pour commencer."
+              : status === "listening"
+                ? "Microphone actif"
+                : "Le son est traité uniquement sur votre appareil.")}
         </p>
       </div>
-      <div
-        className={`${styles.gauge} ${inTune ? styles.inTune : ""}`}
-        role={cents !== null ? "meter" : undefined}
-        aria-label="Écart à la note cible"
-        aria-valuemin={cents !== null ? -50 : undefined}
-        aria-valuemax={cents !== null ? 50 : undefined}
-        aria-valuenow={cents !== null ? clampCents(cents) : undefined}
-        aria-valuetext={
-          cents !== null ? `${Math.round(cents)} cents. ${state}` : undefined
-        }
-      >
-        <div className={styles.scale} aria-hidden="true">
-          <span>−50</span>
-          <span>−25</span>
-          <span>0</span>
-          <span>+25</span>
-          <span>+50</span>
+      {status === "listening" && <>
+        <PitchAnnouncement reading={note ? `${note.note}${note.octave}. ${state}` : ""} />
+        <div className={styles.reading}>
+          <p className={styles.detected}>NOTE DÉTECTÉE</p>
+          <div className={styles.note}>
+            {note ? (
+              <>
+                {note.note}
+                <span>{note.octave}</span>
+              </>
+            ) : (
+              "—"
+            )}
+          </div>
+          <p className={styles.frequency}>
+            {frequency === null
+              ? "Jouez une corde à la fois"
+              : `${frequency.toFixed(1)} Hz`}
+          </p>
         </div>
-        <div className={styles.track} aria-hidden="true">
-          <span className={styles.center} />
-          {cents !== null && (
-            <span
-              className={styles.needle}
-              style={{ left: `${clampCents(cents) + 50}%` }}
-            />
-          )}
+        <div
+          className={`${styles.gauge} ${inTune ? styles.inTune : ""}`}
+          role={cents !== null ? "meter" : undefined}
+          aria-label={cents !== null ? "Écart à la note cible" : undefined}
+          aria-valuemin={cents !== null ? -50 : undefined}
+          aria-valuemax={cents !== null ? 50 : undefined}
+          aria-valuenow={cents !== null ? clampCents(cents) : undefined}
+          aria-valuetext={
+            cents !== null ? `${Math.round(cents)} cents. ${state}` : undefined
+          }
+        >
+          <div className={styles.scale} aria-hidden="true">
+            <span>−50</span>
+            <span>−25</span>
+            <span>0</span>
+            <span>+25</span>
+            <span>+50</span>
+          </div>
+          <div className={styles.track} aria-hidden="true">
+            <span className={styles.center} />
+            {cents !== null && (
+              <span
+                className={styles.needle}
+                style={{ left: `${clampCents(cents) + 50}%` }}
+              />
+            )}
+          </div>
+          <div className={styles.directions} aria-hidden="true">
+            <span>Trop bas</span>
+            <span>Juste</span>
+            <span>Trop haut</span>
+          </div>
         </div>
-        <div className={styles.directions} aria-hidden="true">
-          <span>Trop bas</span>
-          <span>Juste</span>
-          <span>Trop haut</span>
-        </div>
-      </div>
-      <p className={`${styles.cents} ${inTune ? styles.just : ""}`}>
-        {cents === null
-          ? "— cents"
-          : `${cents > 0 ? "+" : ""}${Math.round(cents)} cents`}
-      </p>
-      <p className={`${styles.tuningState} ${inTune ? styles.just : ""}`}>
-        {state}
-      </p>
-      <p className={styles.target}>
+        <p className={`${styles.cents} ${inTune ? styles.just : ""}`}>
+          {cents === null
+            ? "— cents"
+            : `${cents > 0 ? "+" : ""}${Math.round(cents)} cents`}
+        </p>
+        <p className={`${styles.tuningState} ${inTune ? styles.just : ""}`}>
+          {state}
+        </p>
+      </>}
+      {(target || status === "listening") && <p className={styles.target}>
         Note cible :{" "}
         <strong>
           {target
             ? `${target.note}${target.octave} · ${target.frequency.toFixed(1)} Hz`
             : "—"}
         </strong>
-      </p>
+      </p>}
       {tuning !== null && (
         <div className={styles.strings}>
           <p>
             Choisissez une corde, ou laissez la cible se sélectionner
             automatiquement.
           </p>
-          <div style={{ gridTemplateColumns: `repeat(${strings.length}, 1fr)` }}>
+          <div className={styles.stringButtons}>
             {strings.map((string, index) => (
               <button
                 key={string.midi}
@@ -213,31 +243,11 @@ export function Tuner({ initialInstrument, initialTuning, initialQuery }: {
           </button>
         </div>
       )}
-      <div className={styles.transport}>
-        <button
-          type="button"
-          className={styles.start}
-          onClick={() => void toggle()}
-        >
-          {status === "stopped" ? "Activer le microphone" : "Arrêter"}
-        </button>
-        <p role="status">
-          {error ||
-            (status === "starting"
-              ? "Autorisez le microphone dans la fenêtre du navigateur…"
-              : status === "listening"
-                ? "Microphone actif · Écoute en cours"
-                : "Microphone arrêté")}
-        </p>
-      </div>
-      <p className={styles.privacy}>
-        Le son de votre microphone est traité uniquement sur votre appareil.
-      </p>
       <p className={styles.help}>
         Référence La4 = 440 Hz · Juste à ±5 cents
         <br />
-        Jouez une seule note et laissez-la résonner. La jauge est limitée à ±50
-        cents ; la valeur affichée conserve l’écart réel.
+        Jouez une note à la fois et laissez-la résonner. La jauge couvre ±50 cents.
+        La valeur affichée indique l’écart réel.
       </p>
       {isBass && (
         <p className={styles.help}>

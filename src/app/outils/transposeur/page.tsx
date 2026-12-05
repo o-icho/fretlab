@@ -12,8 +12,7 @@ export default function Page() {
   const fallback = featureRouteFallback("transposer"); if (fallback) return fallback;
   return (
     <Container>
-      <section className="page-intro">
-        <p className="eyebrow">LA BOÎTE À OUTILS / 04</p>
+      <section className="page-intro tool-intro">
         <h1>Transposeur d’accords</h1>
         <p>Changez instantanément la tonalité d’une grille d’accords.</p>
       </section>
