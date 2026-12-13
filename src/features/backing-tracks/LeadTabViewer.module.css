@@ -1,0 +1,41 @@
+@font-face {
+  font-family: FretLabBravura;
+  src: url("/fonts/tablature/Bravura.woff2") format("woff2");
+  font-display: swap;
+}
+.panel { flex: 1 0 auto; display: grid; align-content: center; gap: 10px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.nav { display: flex; align-items: center; gap: 6px; }
+.panel .nav button { width: 44px; padding: 0; font-size: 1.65rem; line-height: 1; flex: none; }
+.panel .nav select { width: auto; padding: 0 6px; font-size: .94rem; font-weight: 650; }
+.nav strong { margin-left: auto; font-size: 1.15rem; color: var(--accent-hover); overflow-wrap: anywhere; }
+.viewport {
+  background: #fff;
+  color: #000;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-color: var(--control-border) transparent;
+  scrollbar-width: thin;
+}
+.strip { position: relative; isolation: isolate; }
+.ink { pointer-events: none; }
+.ink > div, .strip .bar, .active, .note { position: absolute; top: 0; bottom: 0; }
+.ink svg { max-width: none; overflow: visible; }
+.ink :global(.at) { font: 36px/1 FretLabBravura; }
+.ink text { white-space: pre; }
+.active { background: #f5f1ff; box-shadow: inset 0 3px #8963c5; }
+.note { left: -14px; width: 28px; background: #d7c6ff; border-block: 4px solid #553394; }
+.panel .strip .bar {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  scroll-margin: 0;
+}
+.panel .bar:enabled:hover { background: #5533940a; }
+@media (max-width: 390px) {
+  .nav { gap: 4px; }
+  .panel .nav select { padding: 0 2px; font-size: .85rem; }
+  .nav strong { font-size: 1rem; }
+}

@@ -23,7 +23,11 @@ const BackingChordPositions = dynamic(() => import("./BackingChordPositions"), {
   loading: () => <p role="status">Chargement du diagramme…</p>,
 });
 
-export function BackingTrackPlayer({ track, showTrackInfo = true }: { track: BackingTrack; showTrackInfo?: boolean }) {
+const LeadTabViewer = dynamic(() => import("./LeadTabViewer"), {
+  loading: () => <p role="status">Chargement de la tablature…</p>,
+});
+
+export function BackingTrackPlayer({ track, showTrackInfo = true, leadUrl }: { track: BackingTrack; showTrackInfo?: boolean; leadUrl?: string }) {
   const id = useId();
   const fullscreen = useWorkspaceFullscreen({ orientationOnPhone: "portrait" });
   const { ref: workspace, active: expanded } = fullscreen;
@@ -32,7 +36,7 @@ export function BackingTrackPlayer({ track, showTrackInfo = true }: { track: Bac
   const [state, setState] = useState({ time: 0, logicalTime: 0, playing: false, mode: "BACKING", ready: false, example: false, message: "", playbackRate: 1 });
   const [volume, setVolume] = useState(1);
   const [takeTime, setTakeTime] = useState<number | null>(null);
-  const [showChart, setShowChart] = useState(false);
+  const [view, setView] = useState<"chord" | "chart" | "tab">("chord");
   const timeline = useMemo(() => playbackChords(track), [track]);
   const firstChordIndex = useMemo(() => timeline.findIndex(chord => chord.symbol !== "N.C."), [timeline]);
   const refresh = useCallback(() => {
@@ -43,6 +47,7 @@ export function BackingTrackPlayer({ track, showTrackInfo = true }: { track: Bac
     setState(previous => Object.keys(next).every(key => previous[key as keyof typeof previous] === next[key as keyof typeof next]) ? previous : next);
   }, []);
   const pause = useCallback(() => { transport.current?.pause(); refresh(); }, [refresh]);
+  const seekTo = useCallback((ms: number) => { transport.current?.seek(ms); refresh(); }, [refresh]);
   useAudioPause(pause);
   useEffect(() => {
     const a = backing.current!, b = example.current!;
@@ -120,17 +125,21 @@ export function BackingTrackPlayer({ track, showTrackInfo = true }: { track: Bac
     refresh();
   }
 
+  const views = (track.chart || leadUrl) && <div className={styles.viewSwitch} role="group" aria-label="Affichage du morceau">
+    <button type="button" aria-pressed={view === "chord"} onClick={() => setView("chord")}>Accord en cours</button>
+    {track.chart && <button type="button" aria-pressed={view === "chart"} onClick={() => setView("chart")}>Grille complète</button>}
+    {leadUrl && <button type="button" aria-pressed={view === "tab"} onClick={() => setView("tab")}>Tablature</button>}
+  </div>;
   const header = <div key="header" className={styles.playerHeader}>
     {expanded ? <div className={styles.nowPlaying}>
       <h2>{track.title}</h2>
       <p>{track.key} · {playingTempo} · {speedPercent} %</p>
-    </div> : track.chart && <div className={styles.viewSwitch} role="group" aria-label="Affichage des accords">
-      <button type="button" aria-pressed={!showChart} onClick={() => setShowChart(false)}>Accord en cours</button>
-      <button type="button" aria-pressed={showChart} onClick={() => setShowChart(true)}>Grille complète</button>
-    </div>}
+    </div> : views}
     <FullscreenButton workspace={fullscreen} />
   </div>;
-  const score = showChart && track.chart
+  const score = view === "tab" && leadUrl
+    ? <LeadTabViewer key="score" url={leadUrl} timeMs={musicTime} onSeek={seekTo} disabled={taking || !state.ready} chord={current?.symbol} />
+    : view === "chart" && track.chart
     ? <ChordChart key="score" track={track} timeMs={musicTime} playing={taking || state.playing} allowDiagrams={canShowDiagrams} expanded={expanded} />
     : <div key="score" className={styles.chord} aria-live="polite" aria-atomic="true">
         {timeline.length === 0 ? <span className={styles.noChords}>Accords non disponibles</span> : current && <>
@@ -158,7 +167,7 @@ export function BackingTrackPlayer({ track, showTrackInfo = true }: { track: Bac
       <span className={styles.switch} aria-hidden="true" />
       {expanded ? "Solo" : "Avec guitare solo"}
     </button> : !expanded && <Link className={styles.contribute} href={`/backing-tracks/${encodeURIComponent(track.slug)}/submit-example/`}>Proposer un solo</Link>}
-    {expanded && track.chart && <ViewButton showChart={showChart} onClick={() => setShowChart(value => !value)} />}
+    {expanded && track.chart && !leadUrl && <ViewButton showChart={view === "chart"} onClick={() => setView(view === "chart" ? "chord" : "chart")} />}
     <GuitarTakePanel track={track} volume={volume} playbackRate={state.playbackRate} fullscreen={expanded}
       playerPlaying={state.playing} onBegin={pause} onTransportChange={setTakeTime} />
     <PlayerSettingsButton disabled={taking}>{settings}</PlayerSettingsButton>
@@ -172,6 +181,6 @@ export function BackingTrackPlayer({ track, showTrackInfo = true }: { track: Bac
     </>}
     <p role="status" className={styles.message}>{state.message}</p>
     {!expanded && speedPercent !== 100 && <p className={styles.speedNotice}>Lecture à {speedPercent} % · {playingTempo}</p>}
-    {expanded ? [header, score, seek, toolbar] : [toolbar, seek, header, score]}
+    {expanded ? [header, leadUrl && <div key="views" className={styles.tabViews}>{views}</div>, score, seek, toolbar] : [toolbar, seek, header, score]}
   </section>;
 }

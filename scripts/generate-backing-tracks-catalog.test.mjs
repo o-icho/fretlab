@@ -7,6 +7,7 @@ import { scanBackingTracks, generateBackingTracksCatalog } from './generate-back
 import { TRACK_ID, BACKING_FILE, EXAMPLE_FILE, TRACK_FILE, decodeContentTrack } from '../src/features/backing-tracks/content.ts';
 import { decodeTrackDetail, loadTrackDetail } from '../src/features/backing-tracks/detail.ts';
 import { queryTracks } from '../src/features/backing-tracks/library.ts';
+import { leadPosition } from '../src/features/backing-tracks/leadTab.ts';
 
 const detail = (id='test_01') => ({id,title:'Test',style:'blues',key:'G',bpm:115,durationMs:9000,chordCoverageEndMs:6000,chordTimeline:[{symbol:'G7',startMs:0,endMs:6000}],analysis:{offsetMs:9999}});
 async function fixture(options={}) {
@@ -60,12 +61,40 @@ test('validation musicale réutilisée, URLs interdites et analysis sans effet',
 });
 test('vrai contenu publié : timeline préservée sans modification',async()=>{
   const entries=await scanBackingTracks(join(process.cwd(),'public/backing-tracks'));
+  const expected = new Map([['e-country',181],['a-frame-blues',117],['acid-jazz-pocket',77],['pas-de-cote',110]]);
   for(const entry of entries){
     const raw=JSON.parse(await readFile(join(process.cwd(),'public',entry.detailUrl),'utf8'));
     const track=decodeTrackDetail(raw,entry);
     assert.deepEqual(track.chordTimeline,raw.chordTimeline);
     assert.equal(track.chordCoverageEndMs,raw.chordCoverageEndMs);
+    if (expected.has(entry.id)) {
+      const tab=JSON.parse(await readFile(join(process.cwd(),'public',entry.leadUrl),'utf8'));
+      assert.equal(tab.bars.length,expected.get(entry.id));
+      expected.delete(entry.id);
+      for (const [i,bar] of tab.bars.entries()) {
+        assert.equal(leadPosition(tab,bar.start).index,i);
+        assert.equal(leadPosition(tab,bar.start-1).index,Math.max(i-1,0));
+        assert.equal(bar.start,bar.beats[0].ms);
+        assert.ok(bar.start<track.durationMs);
+        for(const beat of bar.beats) assert.equal(leadPosition(tab,beat.ms).noteX,beat.x);
+      }
+      if(entry.id==='e-country') {
+        assert.equal(tab.bars[1].start,560); // two-beat pickup, 206 bpm, -23 ms
+        assert.equal(tab.bars[79].start,92356);
+        assert.equal(tab.bars[180].start,211735);
+      }
+    }
   }
+  assert.equal(expected.size,0);
+});
+
+test('tablature facultative, identifiant et fichier Guitar Pro vérifiés',async()=>{
+  const {root,folder}=await fixture();
+  assert.equal((await scanBackingTracks(root))[0].leadUrl,undefined);
+  await writeFile(join(folder,'Lead_other.gp5'),'invalid');
+  await assert.rejects(scanBackingTracks(root),/identifiant incorrect/);
+  await rename(join(folder,'Lead_other.gp5'),join(folder,'Lead_test_01.gp5'));
+  await assert.rejects(scanBackingTracks(root),/test_01/);
 });
 
 test('Example facultatif et timeline vide : catalogue et détail sans URL inventée',async()=>{

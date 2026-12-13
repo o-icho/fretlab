@@ -4,6 +4,8 @@ node_modules/
 out/
 public/backing-tracks/catalog.generated.json
 public/backing-tracks/catalog.generated.json.tmp
+public/backing-tracks/*/Lead_*.generated.json
+public/backing-tracks/*/Lead_*.generated.json.tmp
 *.tsbuildinfo
 next-env.d.ts
 .env*

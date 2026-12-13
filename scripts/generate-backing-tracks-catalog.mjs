@@ -1,7 +1,7 @@
 import { readdir, readFile, stat, writeFile, rename } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { TRACK_ID, BACKING_FILE, EXAMPLE_FILE, TRACK_FILE, trackPaths, decodeContentTrack } from "../src/features/backing-tracks/content.ts";
+import { TRACK_ID, BACKING_FILE, EXAMPLE_FILE, TRACK_FILE, LEAD_FILE, trackPaths, decodeContentTrack } from "../src/features/backing-tracks/content.ts";
 import { decodeBackingTrackSummary } from "../src/domain/music/backingTracks.ts";
 
 export async function scanBackingTracks(root) {
@@ -29,7 +29,15 @@ export async function scanBackingTracks(root) {
       if (raw?.id !== id) throw new Error('ID JSON différent du dossier.');
       const hasExample = selected[1] !== undefined;
       const track = decodeContentTrack(raw, hasExample);
-      catalogue.push({ ...decodeBackingTrackSummary(track), ...trackPaths(id, hasExample) });
+      const leads = files.filter(file => file.isFile() && LEAD_FILE.test(file.name));
+      if (leads.length) {
+        if (!hasExample || leads.length !== 1 || leads[0].name !== `Lead_${id}.gp5`) throw Error("Partition sans exemple ou identifiant incorrect.");
+        const { renderLead } = await import("./lead-tablature.mjs");
+        const bytes = await readFile(join(root, id, leads[0].name));
+        const lead = renderLead(bytes, track.durationMs, raw.leadOffsetMs);
+        await writeChanged(join(root, id, `Lead_${id}.generated.json`), JSON.stringify(lead));
+      }
+      catalogue.push({ ...decodeBackingTrackSummary(track), ...trackPaths(id, hasExample, leads.length > 0) });
     } catch (error) { throw new Error(`[${id}] ${error.message}`, { cause: error }); }
   }
   return catalogue;
@@ -38,12 +46,15 @@ export async function generateBackingTracksCatalog(root = resolve('public/backin
   const catalogue = await scanBackingTracks(root);
   const destination = join(root, 'catalog.generated.json');
   const json = JSON.stringify(catalogue, null, 2) + '\n';
+  await writeChanged(destination, json);
+  return catalogue;
+}
+async function writeChanged(destination, json) {
   // Avoid unnecessary dev rebuilds, and never leave a partially written index.
   if (await readFile(destination, 'utf8').catch(() => '') !== json) {
     await writeFile(`${destination}.tmp`, json);
     await rename(`${destination}.tmp`, destination);
   }
-  return catalogue;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try { console.log(`Catalogue backing tracks : ${(await generateBackingTracksCatalog()).length} morceau(x).`); }
