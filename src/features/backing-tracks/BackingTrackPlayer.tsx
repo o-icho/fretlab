@@ -116,14 +116,36 @@ export function BackingTrackPlayer({ track, showTrackInfo = true, leadUrl }: { t
       onChange={e => { const v = e.target.valueAsNumber; setVolume(v); transport.current?.volume(v); }} />
   </fieldset>;
 
-  function togglePlay() {
+  const togglePlay = useCallback(() => {
     const player = transport.current;
-    if (!player) return;
-    if (!player.active.paused && !player.active.ended) return pause();
+    if (taking || !player?.ready) return;
+    if (player.playing) return pause();
     if (player.active.ended || player.timeMs >= track.durationMs) player.seek(0);
     void player.play().then(refresh);
     refresh();
-  }
+  }, [pause, refresh, taking, track.durationMs]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const space = event.code === "Space" || event.key === " ";
+      const skip = event.key === "ArrowLeft" ? -5000 : event.key === "ArrowRight" ? 5000 : 0;
+      if ((!space && !skip) || event.defaultPrevented ||
+          event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable ||
+          target.closest('textarea, [role="textbox"], input:not([type="range"]), audio[controls]'))) return;
+
+      // Reserve transport keys even when a button, slider or measure selector has focus.
+      event.preventDefault();
+      if (skip) {
+        const player = transport.current;
+        if (!taking && player?.ready) seekTo(player.timeMs + skip);
+      } else if (!event.repeat) togglePlay();
+    }
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [seekTo, taking, togglePlay]);
 
   const views = (track.chart || leadUrl) && <div className={styles.viewSwitch} role="group" aria-label="Affichage du morceau">
     <button type="button" aria-pressed={view === "chord"} onClick={() => setView("chord")}>Accord en cours</button>
@@ -154,11 +176,11 @@ export function BackingTrackPlayer({ track, showTrackInfo = true, leadUrl }: { t
       </div>;
   const seek = <div key="seek" className={styles.seek}>
     <label className="sr-only" htmlFor={`${id}-seek`}>Position dans le morceau</label>
-    <input id={`${id}-seek`} type="range" min="0" max={track.durationMs} step="100" value={displayTime} disabled={taking || !state.ready} aria-valuetext={formatTrackTime(displayTime)} onChange={e => { transport.current?.seek(Number(e.target.value)); refresh(); }} />
+    <input id={`${id}-seek`} type="range" min="0" max={track.durationMs} step="100" value={displayTime} disabled={taking || !state.ready} aria-keyshortcuts="ArrowLeft ArrowRight" aria-valuetext={formatTrackTime(displayTime)} onChange={e => { transport.current?.seek(Number(e.target.value)); refresh(); }} />
     <div className={styles.times}><span>{formatTrackTime(displayTime)}</span><span>{formatTrackTime(track.durationMs)}</span></div>
   </div>;
   const toolbar = <div key="toolbar" className={styles.toolbar}>
-    <button type="button" className={`${styles.tool} ${styles.play}`} disabled={taking || !state.ready} onClick={togglePlay}>
+    <button type="button" className={`${styles.tool} ${styles.play}`} disabled={taking || !state.ready} aria-keyshortcuts="Space" onClick={togglePlay}>
       <span aria-hidden="true">{state.playing ? "Ⅱ" : "▶"}</span> {state.playing ? "Pause" : "Lire"}
     </button>
     {track.audio.exampleUrl ? <button type="button" className={styles.tool} aria-pressed={exampleOn}
