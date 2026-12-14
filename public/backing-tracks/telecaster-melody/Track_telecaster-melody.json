@@ -1,0 +1,674 @@
+{
+  "schemaVersion": 1,
+  "id": "telecaster-melody",
+  "title": "Telecaster Melody",
+  "style": "Country",
+  "bpm": 138.9,
+  "key": "G",
+  "durationMs": 204560,
+  "chordCoverageEndMs": 204560,
+  "exampleOffsetMs": 0,
+  "chordTimeline": [
+    {
+      "symbol": "D",
+      "startMs": 0,
+      "endMs": 1638,
+      "source": "midi",
+      "confidence": 0.45
+    },
+    {
+      "symbol": "G",
+      "startMs": 1638,
+      "endMs": 5086,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 5086,
+      "endMs": 8538,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 8538,
+      "endMs": 11992,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 11992,
+      "endMs": 13719,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 13719,
+      "endMs": 15446,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 15446,
+      "endMs": 18900,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 18900,
+      "endMs": 22355,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 22355,
+      "endMs": 25809,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 25809,
+      "endMs": 27536,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 27536,
+      "endMs": 29264,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 29264,
+      "endMs": 32716,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 32716,
+      "endMs": 36169,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 36169,
+      "endMs": 39624,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 39624,
+      "endMs": 41351,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 41351,
+      "endMs": 43078,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 43078,
+      "endMs": 46531,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 46531,
+      "endMs": 49985,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 49985,
+      "endMs": 53440,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 53440,
+      "endMs": 55167,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 55167,
+      "endMs": 56894,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 56894,
+      "endMs": 60347,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 60347,
+      "endMs": 63802,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 63802,
+      "endMs": 67256,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 67256,
+      "endMs": 68983,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 68983,
+      "endMs": 70709,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 70709,
+      "endMs": 74164,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 74164,
+      "endMs": 77618,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 77618,
+      "endMs": 81071,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 81071,
+      "endMs": 82798,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 82798,
+      "endMs": 84525,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 84525,
+      "endMs": 87979,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 87979,
+      "endMs": 91433,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 91433,
+      "endMs": 94889,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 94889,
+      "endMs": 96617,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 96617,
+      "endMs": 98345,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 98345,
+      "endMs": 101798,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 101798,
+      "endMs": 105252,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 105252,
+      "endMs": 108707,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 108707,
+      "endMs": 110434,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 110434,
+      "endMs": 112162,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 112162,
+      "endMs": 115616,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 115616,
+      "endMs": 119071,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 119071,
+      "endMs": 122529,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 122529,
+      "endMs": 124257,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 124257,
+      "endMs": 125985,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 125985,
+      "endMs": 129440,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 129440,
+      "endMs": 132895,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 132895,
+      "endMs": 136349,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 136349,
+      "endMs": 138077,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 138077,
+      "endMs": 139804,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 139804,
+      "endMs": 143260,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 143260,
+      "endMs": 146716,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 146716,
+      "endMs": 150173,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 150173,
+      "endMs": 151901,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 151901,
+      "endMs": 153629,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 153629,
+      "endMs": 157085,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 157085,
+      "endMs": 160540,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 160540,
+      "endMs": 163996,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 163996,
+      "endMs": 165724,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 165724,
+      "endMs": 167452,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 167452,
+      "endMs": 170907,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 170907,
+      "endMs": 174363,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 174363,
+      "endMs": 177820,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 177820,
+      "endMs": 179549,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 179549,
+      "endMs": 181277,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 181277,
+      "endMs": 184732,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "C",
+      "startMs": 184732,
+      "endMs": 188187,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "D",
+      "startMs": 188187,
+      "endMs": 191646,
+      "source": "midi",
+      "confidence": 0.92
+    },
+    {
+      "symbol": "G",
+      "startMs": 191646,
+      "endMs": 204560,
+      "source": "midi",
+      "confidence": 0.92
+    }
+  ],
+  "chart": {
+    "meter": "4/4",
+    "startsMs": [
+      0,
+      1638,
+      3361,
+      5086,
+      6812,
+      8538,
+      10265,
+      11992,
+      13719,
+      15446,
+      17173,
+      18900,
+      20628,
+      22355,
+      24082,
+      25809,
+      27536,
+      29264,
+      30990,
+      32716,
+      34443,
+      36169,
+      37897,
+      39624,
+      41351,
+      43078,
+      44805,
+      46531,
+      48258,
+      49985,
+      51712,
+      53440,
+      55167,
+      56894,
+      58621,
+      60347,
+      62075,
+      63802,
+      65529,
+      67256,
+      68983,
+      70709,
+      72436,
+      74164,
+      75891,
+      77618,
+      79344,
+      81071,
+      82798,
+      84525,
+      86252,
+      87979,
+      89706,
+      91433,
+      93161,
+      94889,
+      96617,
+      98345,
+      100072,
+      101798,
+      103525,
+      105252,
+      106979,
+      108707,
+      110434,
+      112162,
+      113889,
+      115616,
+      117343,
+      119071,
+      120800,
+      122529,
+      124257,
+      125985,
+      127713,
+      129440,
+      131167,
+      132895,
+      134622,
+      136349,
+      138077,
+      139804,
+      141533,
+      143260,
+      144988,
+      146716,
+      148445,
+      150173,
+      151901,
+      153629,
+      155357,
+      157085,
+      158813,
+      160540,
+      162269,
+      163996,
+      165724,
+      167452,
+      169179,
+      170907,
+      172635,
+      174363,
+      176091,
+      177820,
+      179549,
+      181277,
+      183005,
+      184732,
+      186460,
+      188187,
+      189914,
+      191646,
+      193383,
+      195125,
+      196867,
+      198609,
+      200350,
+      202092,
+      203834
+    ],
+    "sections": [
+      {
+        "bar": 1,
+        "label": "Intro"
+      },
+      {
+        "bar": 2,
+        "label": "A"
+      },
+      {
+        "bar": 18,
+        "label": "A"
+      },
+      {
+        "bar": 34,
+        "label": "A"
+      },
+      {
+        "bar": 50,
+        "label": "B"
+      },
+      {
+        "bar": 58,
+        "label": "B"
+      },
+      {
+        "bar": 66,
+        "label": "C"
+      },
+      {
+        "bar": 82,
+        "label": "C"
+      },
+      {
+        "bar": 90,
+        "label": "D"
+      },
+      {
+        "bar": 98,
+        "label": "C"
+      },
+      {
+        "bar": 112,
+        "label": "Fin"
+      }
+    ],
+    "fermata": 117
+  }
+}
