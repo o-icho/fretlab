@@ -1,0 +1,4 @@
+# Keep the local tablatures out of the public catalogue and static export.
+public/backing-tracks/*/Lead_*.gp5
+public/backing-tracks/*/Lead_*.generated.json
+.fretlab/tablatures/
